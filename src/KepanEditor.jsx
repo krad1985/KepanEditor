@@ -40,6 +40,7 @@ import QuoteCardModal from './components/QuoteCardModal';
 import Toast from './components/Toast';
 import LoadingOverlay from './components/LoadingOverlay';
 import ShortcutModal from './components/ShortcutModal';
+import WenshuGuide from './components/WenshuGuide';
 
 const envApiKey = '';
 
@@ -519,6 +520,7 @@ export default function App() {
       <ExplainModal explainData={explainData} onClose={() => setExplainData(null)} chatInput={chatInput} onChatInputChange={setChatInput} onSendChat={handleSendChat} isDark={isDark} themeConfig={themeConfig} />
       <QuoteCardModal quoteCardNode={quoteCardNode} aiBgImage={aiBgImage} isGeneratingBg={isGeneratingBg} onClose={() => { setQuoteCardNode(null); setAiBgImage(null); }} onDownload={downloadQuoteCard} onGenerateBg={generateCardBackground} themeConfig={themeConfig} settingsThemeKey={settings.themeKey} />
       <ShortcutModal visible={showShortcuts} onClose={() => setShowShortcuts(false)} themeConfig={themeConfig} isDark={isDark} />
+      <WenshuGuide themeConfig={themeConfig} isDark={isDark} onModeChange={setMode} />
     </div>
   );
 }

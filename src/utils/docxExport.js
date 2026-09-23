@@ -1,13 +1,14 @@
-import { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType } from 'docx';
+import { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType, ShadingType, BorderStyle } from 'docx';
 
 /**
  * Strip ==highlight== and **bold** markdown to plain text + runs
+ * 支援跨行
  */
 const parseInlineFormatting = (text) => {
   if (!text) return [];
   const runs = [];
-  // Split on ==highlight== and **bold** markers
-  const regex = /(==.*?==|\*\*.*?\*\*)/g;
+  // 支援跨行的重點/粗體
+  const regex = /(==[\s\S]*?==|\*\*[\s\S]*?\*\*)/g;
   let lastIndex = 0;
   let match;
   while ((match = regex.exec(text)) !== null) {
@@ -52,16 +53,47 @@ const treeToParagraphs = (nodes, depth = 0) => {
       })
     );
 
-    // Content body
+    // Content body — 支援 >>> 原文區塊
     if (node.content && node.content.trim()) {
-      const lines = node.content.split('\n').filter(l => l.trim());
-      for (const line of lines) {
-        paragraphs.push(
-          new Paragraph({
-            spacing: { after: 80 },
-            children: parseInlineFormatting(line.trim()),
-          })
-        );
+      const rawLines = node.content.split('\n');
+      let idx = 0;
+      while (idx < rawLines.length) {
+        const line = rawLines[idx];
+        if (line.trim().startsWith('>>>')) {
+          // 收集連續的 >>> 行
+          const blockLines = [];
+          while (idx < rawLines.length && rawLines[idx].trim().startsWith('>>>')) {
+            blockLines.push(rawLines[idx].replace(/^\s*>>>\s?/, ''));
+            idx++;
+          }
+          const blockText = blockLines.join('\n').trim();
+          if (blockText) {
+            paragraphs.push(
+              new Paragraph({
+                spacing: { before: 120, after: 120 },
+                indent: { left: 360 },
+                shading: { type: ShadingType.CLEAR, color: 'auto', fill: 'FFF8E1' },
+                border: { left: { color: 'D4A574', space: 8, style: BorderStyle.SINGLE, size: 6 } },
+                children: parseInlineFormatting(blockText).map(r => {
+                  // 原文區塊整體斜體
+                  r.options.italics = true;
+                  r.options.color = '5D4037';
+                  return r;
+                }),
+              })
+            );
+          }
+        } else {
+          if (line.trim()) {
+            paragraphs.push(
+              new Paragraph({
+                spacing: { after: 80 },
+                children: parseInlineFormatting(line.trim()),
+              })
+            );
+          }
+          idx++;
+        }
       }
     }
 

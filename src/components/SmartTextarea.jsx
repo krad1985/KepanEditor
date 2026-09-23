@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Highlighter, Bold, Sparkles, MessageSquarePlus, Link2, ListChecks, Lightbulb } from 'lucide-react';
+import { Highlighter, Bold, Sparkles, MessageSquarePlus, Link2, ListChecks, Lightbulb, ScrollText } from 'lucide-react';
 import { formatRichText } from '../utils/formatUtils';
 
 const SLASH_MENU_ITEMS = [
@@ -40,6 +40,42 @@ const SmartTextarea = ({ value, onChange, onSplit, onExplain, onCreateNode, plac
     ref.current.style.height = 'auto'; ref.current.style.height = `${ref.current.scrollHeight}px`;
     onChange(nv);
     setTimeout(() => { ref.current?.focus(); ref.current?.setSelectionRange(start + prefix.length, end + prefix.length); }, 0);
+  };
+
+  const applyOriginalBlock = () => {
+    if (!ref.current) return;
+    const ta = ref.current;
+    const start = ta.selectionStart, end = ta.selectionEnd;
+    const v = value || '';
+    // 找出選取範圍涵蓋的完整行
+    const lineStart = v.lastIndexOf('\n', start - 1) + 1;
+    const lineEndIdx = v.indexOf('\n', end);
+    const lineEnd = lineEndIdx === -1 ? v.length : lineEndIdx;
+    const before = v.substring(0, lineStart);
+    const selectedLines = v.substring(lineStart, lineEnd);
+    const after = v.substring(lineEnd);
+    const hasSelection = selectedLines.trim().length > 0;
+    let newLines, newCursorPos;
+    if (hasSelection) {
+      // 每行前加 >>> 
+      newLines = selectedLines.split('\n').map(l => l.startsWith('>>>') ? l : `>>> ${l}`).join('\n');
+      newCursorPos = lineStart + newLines.length + (after.startsWith('\n') ? 1 : 0);
+    } else {
+      // 無選取：在游標處插入 >>> 
+      newLines = '>>> ';
+      // 若游標不在行首，先換行
+      const atLineStart = start === 0 || v[start - 1] === '\n';
+      if (!atLineStart) newLines = '\n' + newLines;
+      newCursorPos = lineStart + newLines.length;
+      // 合併時需處理
+      const nvNoSel = v.substring(0, start) + newLines + v.substring(end);
+      onChange(nvNoSel);
+      setTimeout(() => { ta.focus(); ta.setSelectionRange(start + newLines.length, start + newLines.length); ta.style.height = 'auto'; ta.style.height = `${ta.scrollHeight}px`; }, 0);
+      return;
+    }
+    const nv = before + newLines + after;
+    onChange(nv);
+    setTimeout(() => { ta.focus(); ta.setSelectionRange(lineStart, lineStart + newLines.length); ta.style.height = 'auto'; ta.style.height = `${ta.scrollHeight}px`; }, 0);
   };
 
   const insertSlashTemplate = (item) => {
@@ -125,6 +161,7 @@ const SmartTextarea = ({ value, onChange, onSplit, onExplain, onCreateNode, plac
       <div className="relative group/editor w-full">
         {/* 浮動工具列 */}
         <div className={`absolute -top-8 right-0 flex gap-1 p-1 rounded shadow-md border transition-opacity z-10 ${themeConfig.panelBg} ${themeConfig.panelBorder}`}>
+          <button onMouseDown={e => { e.preventDefault(); applyOriginalBlock(); }} className={`flex items-center px-2 py-1 text-xs rounded font-medium transition-colors ${themeConfig.btnHover} text-amber-700 dark:text-amber-300`} title="標記原文區塊 (>>> )"><ScrollText size={12} className="mr-1"/> 原文</button>
           <button onMouseDown={e => { e.preventDefault(); applyFormat('==', '=='); }} className={`flex items-center px-2 py-1 text-xs rounded font-medium transition-colors ${themeConfig.btnHover} text-yellow-600 dark:text-yellow-400`} title="標記重點"><Highlighter size={12} className="mr-1"/> 重點</button>
           <button onMouseDown={e => { e.preventDefault(); applyFormat('**', '**'); }} className={`flex items-center px-2 py-1 text-xs rounded font-medium transition-colors ${themeConfig.btnHover} text-teal-600 dark:text-teal-400`} title="標記粗體"><Bold size={12} className="mr-1"/> 粗體</button>
           <button onMouseDown={handleExplain} className={`flex items-center px-2 py-1 text-xs rounded font-medium transition-colors ${themeConfig.btnHover} text-purple-600 dark:text-purple-400`} title="消文研討"><Sparkles size={12} className="mr-1"/> 消文</button>
