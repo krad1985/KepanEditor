@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { X, Settings, Key, FileText, Type, ExternalLink, Trash2 } from 'lucide-react';
 import { AI_PROVIDERS, GEMINI_MODELS, OPENROUTER_MODELS, FONT_OPTIONS, FONT_SIZE_OPTIONS, STORAGE_KEYS } from '../constants/settings';
-import { AI_PROMPT_PRESETS } from '../constants/prompts';
+import { AI_SCAFFOLD_PROMPT } from '../constants/prompts';
 
 const SettingsPanel = ({ visible, onClose, settings, onSettingsChange, onSave, themeConfig, isDark }) => {
   if (!visible) return null;
@@ -107,15 +107,14 @@ const SettingsPanel = ({ visible, onClose, settings, onSettingsChange, onSave, t
 
         {/* 提示詞 */}
         <div className="mb-6">
-          <label className={`block text-sm font-bold mb-2 ${themeConfig.bold}`}><FileText size={16} className="inline mr-1" /> 自訂 AI 拆分提示詞</label>
-          <select className={`w-full mb-2 p-2 rounded border focus:outline-none focus:ring-2 ${isDark ? 'focus:ring-teal-500 bg-stone-800 border-stone-700 text-stone-200' : 'focus:ring-teal-400 bg-white border-stone-200 text-stone-800'} text-sm`}
-            onChange={e => onSettingsChange({ aiPrompt: e.target.value })}
-            value={AI_PROMPT_PRESETS.find(p => p.value === settings.aiPrompt) ? settings.aiPrompt : 'custom'}>
-            {AI_PROMPT_PRESETS.map((p, i) => <option key={i} value={p.value} className={isDark ? 'bg-stone-800 text-stone-200' : 'bg-white text-stone-800'}>{p.label}</option>)}
-            <option value="custom" className={isDark ? 'bg-stone-800 text-stone-200' : 'bg-white text-stone-800'}>✍️ 自訂提示詞...</option>
-          </select>
-          <textarea value={settings.aiPrompt} onChange={e => onSettingsChange({ aiPrompt: e.target.value })} rows={6}
+          <label className={`block text-sm font-bold mb-1 ${themeConfig.bold}`}><FileText size={16} className="inline mr-1" /> AI 架構提示詞</label>
+          <p className="text-xs opacity-60 mb-2">沒有方向時，AI 會依原文理出多層次骨架（只有標題，內文留空）。一般使用保持預設即可。</p>
+          <textarea value={settings.aiPrompt} onChange={e => onSettingsChange({ aiPrompt: e.target.value })} rows={8}
             className={`w-full p-2 rounded border focus:outline-none focus:ring-2 ${isDark ? 'focus:ring-teal-500 bg-black/30 border-stone-700' : 'focus:ring-teal-400 bg-white border-stone-200'} text-sm font-mono`} />
+          <div className="flex justify-end mt-2">
+            <button onClick={() => onSettingsChange({ aiPrompt: AI_SCAFFOLD_PROMPT })}
+              className={`text-xs px-3 py-1.5 rounded border ${themeConfig.btnHover} ${themeConfig.panelBorder}`}>恢復預設</button>
+          </div>
         </div>
 
         <div className="flex justify-between items-center">

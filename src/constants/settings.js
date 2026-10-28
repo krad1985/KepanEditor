@@ -1,3 +1,5 @@
+import { AI_SCAFFOLD_PROMPT } from './prompts';
+
 export const DEFAULT_SETTINGS = {
   themeKey: 'default',
   apiProvider: 'gemini',
@@ -6,7 +8,7 @@ export const DEFAULT_SETTINGS = {
   customModel: '',
   fontFamily: 'font-sans',
   fontSize: 'medium',
-  aiPrompt: `請分析以下佛教經典/開示原文，將其意群切分為合適的子科判骨架。\n必須嚴格回傳 JSON 格式，架構如下 (只需回傳子層陣列):\n[ { "title": "科判標題", "content": "該標題對應的拆分後內文", "note": "" } ]\n\n注意：請務必只回傳合法的 JSON 陣列，不要有任何多餘的解釋文字。`,
+  aiPrompt: AI_SCAFFOLD_PROMPT,
 };
 
 export const AI_PROVIDERS = [

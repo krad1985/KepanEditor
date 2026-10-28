@@ -246,9 +246,18 @@ export default function App() {
           const clean = extractJsonFromText(text);
           const gen = JSON.parse(clean);
           if (!Array.isArray(gen)) throw new Error('非陣列');
-          commitChange(t => { const c = deepCloneKepanTree(t); const n = findNodeInKepanTree(c, nid); if (n) { n.content = ''; n.children = [...gen.map(g => ({ id: generateUniqueId(), title: String(g.title || '新科判'), content: String(g.content || ''), note: String(g.note || ''), children: [] })), ...(n.children || [])]; return c; } return t; });
+          // 架構模式：保留原文不動，只在下方掛上多層標題骨架（內文留空，由使用者自行吸收整理）
+          const buildScaffold = (items) => items.map(g => ({
+            id: generateUniqueId(),
+            title: String(g.title || '新科判'),
+            content: '',
+            note: '',
+            children: Array.isArray(g.children) ? buildScaffold(g.children) : [],
+          }));
+          const scaffold = buildScaffold(gen);
+          commitChange(t => { const c = deepCloneKepanTree(t); const n = findNodeInKepanTree(c, nid); if (n) { n.children = [...scaffold, ...(n.children || [])]; return c; } return t; });
           setExpandedTreeNodes(p => new Set(p).add(nid));
-          showToast('AI 拆分完成！');
+          showToast('AI 架構已產生，原文未變動，請自行閱讀整理。');
         } catch (e) {
           showToast(`AI 回傳格式解析失敗：${e.message}。摘要：${text.substring(0, 120)}`);
         }
