@@ -143,18 +143,55 @@ const SmartTextarea = ({ value, onChange, onSplit, onExplain, onCreateNode, plac
     setShowColors(false);
   });
 
-  const applyOriginalBlock = withSelection((ta, start, end) => {
+  const applyOriginal = withSelection((ta, start, end) => {
     const v = value || '';
+    const before = v.substring(0, start);
+    const sel = v.substring(start, end);
+    const after = v.substring(end);
+
+    // toggle off inline ==o:...==
+    const m = before.match(/==o:$/);
+    if (m && after.startsWith('==')) {
+      const prefixLen = m[0].length;
+      const nv = before.slice(0, before.length - prefixLen) + sel + after.slice(2);
+      onChange(nv);
+      const ns = start - prefixLen;
+      setTimeout(() => { ta.focus(); ta.setSelectionRange(ns, ns + sel.length); requestAnimationFrame(updateFloatBar); }, 0);
+      return;
+    }
+
     const lineStart = v.lastIndexOf('\n', start - 1) + 1;
     const lineEndIdx = v.indexOf('\n', end);
     const lineEnd = lineEndIdx === -1 ? v.length : lineEndIdx;
-    const before = v.substring(0, lineStart);
     const selectedLines = v.substring(lineStart, lineEnd);
-    const after = v.substring(lineEnd);
-    const newLines = selectedLines.split('\n').map(l => l.startsWith('>>>') ? l.replace(/^>>> ?/, '') : `>>> ${l}`).join('\n');
-    const nv = before + newLines + after;
+    const allQuoted = selectedLines.split('\n').every(l => l.startsWith('>>>'));
+
+    // toggle off line-level >>> block
+    if (allQuoted && selectedLines.trim().length > 0) {
+      const newLines = selectedLines.split('\n').map(l => l.replace(/^>>> ?/, '')).join('\n');
+      const nv = v.substring(0, lineStart) + newLines + v.substring(lineEnd);
+      onChange(nv);
+      setTimeout(() => { ta.focus(); ta.setSelectionRange(lineStart, lineStart + newLines.length); requestAnimationFrame(updateFloatBar); }, 0);
+      return;
+    }
+
+    // Full-line / multi-line selection => use >>> block (original passage)
+    const isMultiLine = sel.includes('\n');
+    const isFullLine = start === lineStart && (end === lineEnd || end === lineEnd + 1);
+    if ((isMultiLine || isFullLine) && selectedLines.trim().length > 0) {
+      const newLines = selectedLines.split('\n').map(l => (l.startsWith('>>>') ? l : `>>> ${l}`)).join('\n');
+      const nv = v.substring(0, lineStart) + newLines + v.substring(lineEnd);
+      onChange(nv);
+      setTimeout(() => { ta.focus(); ta.setSelectionRange(lineStart, lineStart + newLines.length); requestAnimationFrame(updateFloatBar); }, 0);
+      return;
+    }
+
+    // Inline selection within text => use ==o:...== (like highlight/bold)
+    const prefix = '==o:';
+    const nv = before + prefix + sel + '==';
     onChange(nv);
-    setTimeout(() => { ta.focus(); ta.setSelectionRange(lineStart, lineStart + newLines.length); requestAnimationFrame(updateFloatBar); }, 0);
+    const ns = start + prefix.length;
+    setTimeout(() => { ta.focus(); ta.setSelectionRange(ns, ns + sel.length); requestAnimationFrame(updateFloatBar); }, 0);
   });
 
   const handleExplain = withSelection((ta, start, end) => {
@@ -241,7 +278,7 @@ const SmartTextarea = ({ value, onChange, onSplit, onExplain, onCreateNode, plac
             className={`absolute z-30 flex items-center gap-1 px-1.5 py-1 rounded-lg shadow-lg border ${themeConfig.panelBg} ${themeConfig.panelBorder}`}
             style={{ left: floatBar.x, top: Math.max(floatBar.y - 44, -44), transform: 'translateX(-50%)' }}
             onMouseDown={e => e.preventDefault()}>
-            <button onMouseDown={applyOriginalBlock()} className={`flex items-center px-1.5 py-1 text-xs rounded transition-colors ${themeConfig.btnHover} text-amber-700 dark:text-amber-300`} title="標記/取消原文 (>>>)"><ScrollText size={14} /></button>
+            <button onMouseDown={applyOriginal()} className={`flex items-center px-1.5 py-1 text-xs rounded transition-colors ${themeConfig.btnHover} text-amber-700 dark:text-amber-300`} title="標記/取消原文"><ScrollText size={14} /></button>
             <div className="w-px h-4 bg-stone-300/60 mx-0.5" />
             <div className="relative flex items-center">
               <button onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); setShowColors(v => !v); }} className={`flex items-center gap-1 px-1.5 py-1 text-xs rounded transition-colors ${themeConfig.btnHover} text-yellow-600 dark:text-yellow-400`} title="螢光筆顏色">
