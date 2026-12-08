@@ -507,7 +507,7 @@ export default function App() {
       {/* 經本紙紋底層 */}
       <div aria-hidden="true" className={`paper-layer ${isDark ? 'paper-dark' : 'paper-light'}`} />
       <LoadingOverlay visible={!!isAILoadingId} isDark={isDark} />
-      <Header mode={mode} onModeChange={setMode} canUndo={canUndo} canRedo={canRedo} onUndo={undo} onRedo={redo} onOpenSettings={() => setShowSettings(true)} onNewFile={handleNewFile} onImportFile={handleImportFile} onCopyMarkdown={handleCopyMarkdown} onExportJSON={handleExportJSON} onExportMarkdown={handleExportMarkdown} onExportWord={handleExportWord} isDark={isDark} themeConfig={themeConfig} isThemeMenuOpen={isThemeMenuOpen} onToggleThemeMenu={() => setIsThemeMenuOpen(v => !v)} onSelectTheme={handleSelectTheme} THEMES={THEMES} activeThemeKey={settings.themeKey} onExpandAll={expandAll} onCollapseAll={collapseAll} onOpenShortcuts={() => setShowShortcuts(true)} searchQuery={searchQuery} onSearchChange={handleSearchChange} searchResults={searchResults} onSearchSelect={handleSearchSelect} onAnalyze={handleFullAnalysis} />
+      <Header mode={mode} onModeChange={setMode} canUndo={canUndo} canRedo={canRedo} onUndo={undo} onRedo={redo} onOpenSettings={() => setShowSettings(true)} onNewFile={handleNewFile} onImportFile={handleImportFile} onCopyMarkdown={handleCopyMarkdown} onExportJSON={handleExportJSON} onExportMarkdown={handleExportMarkdown} onExportWord={handleExportWord} isDark={isDark} themeConfig={themeConfig} isThemeMenuOpen={isThemeMenuOpen} onToggleThemeMenu={() => setIsThemeMenuOpen(v => !v)} onSelectTheme={handleSelectTheme} THEMES={THEMES} activeThemeKey={settings.themeKey} onExpandAll={expandAll} onCollapseAll={collapseAll} onOpenShortcuts={() => setShowShortcuts(true)} searchQuery={searchQuery} onSearchChange={handleSearchChange} searchResults={searchResults} onSearchSelect={handleSearchSelect} onAnalyze={handleFullAnalysis} onOpenWenshu={() => setShowWenshu(true)} />
       <Breadcrumbs path={currentBreadcrumbPath} activeDropdownId={activeBreadcrumbDropdown} onSetFocus={setFocusId} onToggleDropdown={setActiveBreadcrumbDropdown} onClearFocus={handleClearFocus} themeConfig={themeConfig} />
       <main className="flex-1 overflow-auto p-4 md:p-8 flex justify-center" onClick={() => { setActiveBreadcrumbDropdown(null); setIsThemeMenuOpen(false); }}>
         {mode === 'map' ? (
@@ -529,7 +529,7 @@ export default function App() {
       <ExplainModal explainData={explainData} onClose={() => setExplainData(null)} chatInput={chatInput} onChatInputChange={setChatInput} onSendChat={handleSendChat} isDark={isDark} themeConfig={themeConfig} />
       <QuoteCardModal quoteCardNode={quoteCardNode} aiBgImage={aiBgImage} isGeneratingBg={isGeneratingBg} onClose={() => { setQuoteCardNode(null); setAiBgImage(null); }} onDownload={downloadQuoteCard} onGenerateBg={generateCardBackground} themeConfig={themeConfig} settingsThemeKey={settings.themeKey} />
       <ShortcutModal visible={showShortcuts} onClose={() => setShowShortcuts(false)} themeConfig={themeConfig} isDark={isDark} />
-      <WenshuGuide themeConfig={themeConfig} isDark={isDark} onModeChange={setMode} />
+      <WenshuGuide open={showWenshu} onClose={() => setShowWenshu(false)} themeConfig={themeConfig} isDark={isDark} />
     </div>
   );
 }

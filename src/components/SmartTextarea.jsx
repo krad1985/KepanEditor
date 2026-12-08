@@ -1,20 +1,25 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Highlighter, Bold, Sparkles, MessageSquarePlus, Link2, ListChecks, Lightbulb, ScrollText } from 'lucide-react';
-import { formatRichText } from '../utils/formatUtils';
+﻿import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { Highlighter, Bold, Sparkles, ScrollText, MessageSquarePlus, Link2, ListChecks, Lightbulb } from 'lucide-react';
+import { formatRichText, HIGHLIGHT_COLORS } from '../utils/formatUtils';
 
 const SLASH_MENU_ITEMS = [
-  { id: 'reflection', label: '修行反思', icon: MessageSquarePlus, template: '\n\n> 💭 **反思：** ' },
-  { id: 'question', label: '提出提問', icon: Lightbulb, template: '\n\n> ❓ **提問：** ' },
+  { id: 'reflection', label: '心得反思', icon: MessageSquarePlus, template: '\n\n> 💡 **反思：** ' },
+  { id: 'question', label: '提出疑問', icon: Lightbulb, template: '\n\n> ❓ **疑問：** ' },
   { id: 'summary', label: '重點摘要', icon: ListChecks, template: '\n\n> 📌 **要點：** ' },
   { id: 'link', label: '插入連結', icon: Link2, template: '\n\n> 🔗 **相關連結：** ' },
 ];
 
 const SmartTextarea = ({ value, onChange, onSplit, onExplain, onCreateNode, placeholder, className, themeConfig }) => {
   const [isEditing, setIsEditing] = useState(false);
+  const [floatBar, setFloatBar] = useState({ show: false, x: 0, y: 0, start: 0, end: 0 });
+  const [showColors, setShowColors] = useState(false);
   const [slashOpen, setSlashOpen] = useState(false);
-  const [slashIndex, setSlashIndex] = useState(-1);
+  const [slashCursor, setSlashCursor] = useState(-1);
+  const [slashActive, setSlashActive] = useState(0);
   const ref = useRef(null);
-  const menuRef = useRef(null);
+  const mirrorRef = useRef(null);
+  const barRef = useRef(null);
+  const slashRef = useRef(null);
 
   useEffect(() => {
     if (isEditing && ref.current) {
@@ -24,113 +29,181 @@ const SmartTextarea = ({ value, onChange, onSplit, onExplain, onCreateNode, plac
     }
   }, [isEditing]);
 
-  useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (menuRef.current && !menuRef.current.contains(e.target)) setSlashOpen(false);
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+  const hideBar = useCallback(() => { setFloatBar(b => ({ ...b, show: false })); setShowColors(false); }, []);
 
-  const applyFormat = (prefix, suffix) => {
-    if (!ref.current) return;
-    const start = ref.current.selectionStart, end = ref.current.selectionEnd;
-    const v = value || '', before = v.substring(0, start), sel = v.substring(start, end), after = v.substring(end);
-    const nv = before + prefix + sel + suffix + after;
-    ref.current.style.height = 'auto'; ref.current.style.height = `${ref.current.scrollHeight}px`;
-    onChange(nv);
-    setTimeout(() => { ref.current?.focus(); ref.current?.setSelectionRange(start + prefix.length, end + prefix.length); }, 0);
+  const updateFloatBar = useCallback(() => {
+    const ta = ref.current;
+    if (!ta) return;
+    const start = ta.selectionStart;
+    const end = ta.selectionEnd;
+    if (start === end) { hideBar(); return; }
+    const selText = (value || '').substring(start, end);
+    if (!selText.trim()) { hideBar(); return; }
+
+    let mirror = mirrorRef.current;
+    if (!mirror) {
+      mirror = document.createElement('div');
+      mirrorRef.current = mirror;
+      mirror.style.position = 'absolute';
+      mirror.style.visibility = 'hidden';
+      mirror.style.pointerEvents = 'none';
+      mirror.style.whiteSpace = 'pre-wrap';
+      mirror.style.wordWrap = 'break-word';
+      mirror.style.overflow = 'hidden';
+      document.body.appendChild(mirror);
+    }
+    const cs = window.getComputedStyle(ta);
+    const props = ['fontFamily','fontSize','fontWeight','fontStyle','letterSpacing','textTransform','wordSpacing','textIndent','whiteSpace','wordWrap','overflowWrap','lineHeight','paddingTop','paddingRight','paddingBottom','paddingLeft','borderTopWidth','borderRightWidth','borderBottomWidth','borderLeftWidth','boxSizing'];
+    props.forEach(p => { mirror.style[p] = cs[p]; });
+    const taRect = ta.getBoundingClientRect();
+    mirror.style.left = (taRect.left + window.scrollX) + 'px';
+    mirror.style.top = (taRect.top + window.scrollY) + 'px';
+    mirror.style.width = taRect.width + 'px';
+
+    const before = (value || '').substring(0, start);
+    const sel = (value || '').substring(start, end);
+    mirror.textContent = '';
+    mirror.appendChild(document.createTextNode(before));
+    const marker = document.createElement('span');
+    marker.textContent = sel || '\u200b';
+    mirror.appendChild(marker);
+
+    const mirrorRect = mirror.getBoundingClientRect();
+    const rects = marker.getClientRects();
+    const first = rects.length ? rects[0] : marker.getBoundingClientRect();
+    // center above the first line of selection
+    const x = first.left - mirrorRect.left + Math.min(first.width, taRect.width) / 2;
+    const y = first.top - mirrorRect.top - ta.scrollTop;
+    const clampedX = Math.max(80, Math.min(x, taRect.width - 80));
+    setFloatBar({ show: true, x: clampedX, y, start, end });
+  }, [value, hideBar]);
+
+  useEffect(() => () => { if (mirrorRef.current) { mirrorRef.current.remove(); mirrorRef.current = null; } }, []);
+
+  useEffect(() => {
+    const handleDown = (e) => {
+      if (barRef.current && barRef.current.contains(e.target)) return;
+      if (slashRef.current && slashRef.current.contains(e.target)) return;
+      if (ref.current && ref.current.contains(e.target)) return;
+      hideBar();
+      setSlashOpen(false);
+    };
+    document.addEventListener('mousedown', handleDown);
+    return () => document.removeEventListener('mousedown', handleDown);
+  }, [hideBar]);
+
+  const withSelection = (fn) => (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const ta = ref.current;
+    if (!ta) return;
+    const { start, end } = floatBar;
+    if (start === end) return;
+    fn(ta, start, end);
   };
 
-  const applyOriginalBlock = () => {
-    if (!ref.current) return;
-    const ta = ref.current;
-    const start = ta.selectionStart, end = ta.selectionEnd;
+  const applyFormat = (prefix, suffix) => withSelection((ta, start, end) => {
     const v = value || '';
-    // 找出選取範圍涵蓋的完整行
+    const before = v.substring(0, start);
+    const sel = v.substring(start, end);
+    const after = v.substring(end);
+    if (before.endsWith(prefix) && after.startsWith(suffix)) {
+      const nv = before.slice(0, before.length - prefix.length) + sel + after.slice(suffix.length);
+      onChange(nv);
+      setTimeout(() => { ta.focus(); ta.setSelectionRange(start - prefix.length, end - prefix.length); requestAnimationFrame(updateFloatBar); }, 0);
+    } else {
+      const nv = before + prefix + sel + suffix + after;
+      onChange(nv);
+      setTimeout(() => { ta.focus(); ta.setSelectionRange(start + prefix.length, end + prefix.length); requestAnimationFrame(updateFloatBar); }, 0);
+    }
+  });
+
+  const applyHighlight = (colorIndex) => withSelection((ta, start, end) => {
+    const v = value || '';
+    const before = v.substring(0, start);
+    const sel = v.substring(start, end);
+    const after = v.substring(end);
+    const m = before.match(/==(\d:)?$/);
+    if (m && after.startsWith('==')) {
+      // unwrap existing highlight
+      const prefixLen = m[0].length;
+      const nv = before.slice(0, before.length - prefixLen) + sel + after.slice(2);
+      onChange(nv);
+      const ns = start - prefixLen;
+      setTimeout(() => { ta.focus(); ta.setSelectionRange(ns, ns + sel.length); requestAnimationFrame(updateFloatBar); }, 0);
+      setShowColors(false);
+      return;
+    }
+    if (colorIndex === 0) { setShowColors(false); return; }
+    const prefix = `==${colorIndex}:`;
+    const nv = before + prefix + sel + '==';
+    onChange(nv);
+    const ns = start + prefix.length;
+    setTimeout(() => { ta.focus(); ta.setSelectionRange(ns, ns + sel.length); requestAnimationFrame(updateFloatBar); }, 0);
+    setShowColors(false);
+  });
+
+  const applyOriginalBlock = withSelection((ta, start, end) => {
+    const v = value || '';
     const lineStart = v.lastIndexOf('\n', start - 1) + 1;
     const lineEndIdx = v.indexOf('\n', end);
     const lineEnd = lineEndIdx === -1 ? v.length : lineEndIdx;
     const before = v.substring(0, lineStart);
     const selectedLines = v.substring(lineStart, lineEnd);
     const after = v.substring(lineEnd);
-    const hasSelection = selectedLines.trim().length > 0;
-    let newLines, newCursorPos;
-    if (hasSelection) {
-      // 每行前加 >>> 
-      newLines = selectedLines.split('\n').map(l => l.startsWith('>>>') ? l : `>>> ${l}`).join('\n');
-      newCursorPos = lineStart + newLines.length + (after.startsWith('\n') ? 1 : 0);
-    } else {
-      // 無選取：在游標處插入 >>> 
-      newLines = '>>> ';
-      // 若游標不在行首，先換行
-      const atLineStart = start === 0 || v[start - 1] === '\n';
-      if (!atLineStart) newLines = '\n' + newLines;
-      newCursorPos = lineStart + newLines.length;
-      // 合併時需處理
-      const nvNoSel = v.substring(0, start) + newLines + v.substring(end);
-      onChange(nvNoSel);
-      setTimeout(() => { ta.focus(); ta.setSelectionRange(start + newLines.length, start + newLines.length); ta.style.height = 'auto'; ta.style.height = `${ta.scrollHeight}px`; }, 0);
-      return;
-    }
+    const newLines = selectedLines.split('\n').map(l => l.startsWith('>>>') ? l.replace(/^>>> ?/, '') : `>>> ${l}`).join('\n');
     const nv = before + newLines + after;
     onChange(nv);
-    setTimeout(() => { ta.focus(); ta.setSelectionRange(lineStart, lineStart + newLines.length); ta.style.height = 'auto'; ta.style.height = `${ta.scrollHeight}px`; }, 0);
-  };
+    setTimeout(() => { ta.focus(); ta.setSelectionRange(lineStart, lineStart + newLines.length); requestAnimationFrame(updateFloatBar); }, 0);
+  });
+
+  const handleExplain = withSelection((ta, start, end) => {
+    const sel = (value || '').substring(start, end).trim();
+    if (sel && onExplain) onExplain(sel, value);
+  });
 
   const insertSlashTemplate = (item) => {
     const ta = ref.current;
     if (!ta) return;
-    const cursorPos = slashIndex >= 0 ? slashIndex : ta.selectionStart;
+    const pos = slashCursor >= 0 ? slashCursor : ta.selectionStart;
     const v = value || '';
-    // 移除觸發的 / 字元，插入模板
-    const before = v.substring(0, cursorPos - 1);
-    const after = v.substring(cursorPos);
+    const before = v.substring(0, pos - 1); // remove '/'
+    const after = v.substring(pos);
     const nv = before + item.template + after;
-    ta.style.height = 'auto'; ta.style.height = `${ta.scrollHeight}px`;
     onChange(nv);
     setSlashOpen(false);
-    setSlashIndex(-1);
-    setTimeout(() => { ta.focus(); ta.setSelectionRange(cursorPos - 1 + item.template.length, cursorPos - 1 + item.template.length); }, 0);
-  };
-
-  const handleExplain = (e) => {
-    e.preventDefault();
-    if (!ref.current || !onExplain) return;
-    const start = ref.current.selectionStart, end = ref.current.selectionEnd;
-    const sel = (value || '').substring(start, end).trim();
-    if (sel) onExplain(sel, value);
+    setSlashCursor(-1);
+    setTimeout(() => { ta.focus(); const p = (pos - 1) + item.template.length; ta.setSelectionRange(p, p); ta.style.height = 'auto'; ta.style.height = `${ta.scrollHeight}px`; }, 0);
   };
 
   const handleKeyDown = (e) => {
     const ta = ref.current;
     if (!ta) return;
 
-    // Ctrl+Enter / Ctrl+Shift+Enter 拆分
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
       e.preventDefault();
       if (slashOpen) { setSlashOpen(false); return; }
       onSplit?.(ta.selectionStart, e.target.value, e.shiftKey);
       setIsEditing(false);
+      hideBar();
       return;
     }
 
-    // / 選單導航
     if (slashOpen) {
-      if (e.key === 'ArrowDown') { e.preventDefault(); setSlashIndex(i => Math.min(i + 1, SLASH_MENU_ITEMS.length - 1)); return; }
-      if (e.key === 'ArrowUp') { e.preventDefault(); setSlashIndex(i => Math.max(i - 1, 0)); return; }
-      if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); if (slashIndex >= 0) insertSlashTemplate(SLASH_MENU_ITEMS[slashIndex]); return; }
+      if (e.key === 'ArrowDown') { e.preventDefault(); setSlashActive(i => Math.min(i + 1, SLASH_MENU_ITEMS.length - 1)); return; }
+      if (e.key === 'ArrowUp') { e.preventDefault(); setSlashActive(i => Math.max(i - 1, 0)); return; }
+      if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); insertSlashTemplate(SLASH_MENU_ITEMS[slashActive]); return; }
       if (e.key === 'Escape') { e.preventDefault(); setSlashOpen(false); return; }
     }
 
-    // Ctrl+Shift+N 從選取文字建立子節點
-    if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'N') {
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'N' || e.key === 'n')) {
       e.preventDefault();
       const start = ta.selectionStart, end = ta.selectionEnd;
       const sel = (value || '').substring(start, end).trim();
-      if (sel && onCreateNode) { onCreateNode(sel, start, end, value); setIsEditing(false); }
+      if (sel && onCreateNode) { onCreateNode(sel, start, end, value); setIsEditing(false); hideBar(); }
       return;
     }
+    if (e.key === 'Escape') hideBar();
   };
 
   const handleChange = (e) => {
@@ -139,43 +212,70 @@ const SmartTextarea = ({ value, onChange, onSplit, onExplain, onCreateNode, plac
     ta.style.height = `${ta.scrollHeight}px`;
     const v = e.target.value;
     onChange(v);
+    hideBar();
 
-    // 偵測 / 觸發快速選單
-    const cursorPos = ta.selectionStart;
-    const charBefore = cursorPos > 0 ? v[cursorPos - 1] : '';
-    if (charBefore === '/' && (cursorPos === 1 || /[\s(（]/.test(v[cursorPos - 2] || ''))) {
+    const pos = ta.selectionStart;
+    const charBefore = pos > 0 ? v[pos - 1] : '';
+    const charBefore2 = pos > 1 ? v[pos - 2] : '';
+    if (charBefore === '/' && (pos === 1 || /[\s\n(\[（「【]/.test(charBefore2))) {
       setSlashOpen(true);
-      setSlashIndex(0);
-    } else if (!v.includes('/', Math.max(0, cursorPos - 2))) {
-      // 如果 / 被刪除了就關閉
+      setSlashCursor(pos);
+      setSlashActive(0);
+    } else {
+      // close if user moved away from the slash
+      if (slashOpen) {
+        // keep open only while cursor is right after the slash we captured
+        if (!(slashCursor === pos && v[pos - 1] === '/')) setSlashOpen(false);
+      }
     }
   };
 
-  const handleClick = () => {
-    if (window.getSelection()?.toString().length > 0) return;
-    setIsEditing(true);
-  };
+  const handleSelect = () => { requestAnimationFrame(updateFloatBar); };
+  const handleClick = () => { if (window.getSelection()?.toString().length > 0) return; setIsEditing(true); };
 
   if (isEditing) {
     return (
       <div className="relative group/editor w-full">
-        {/* 浮動工具列 */}
-        <div className={`absolute -top-8 right-0 flex gap-1 p-1 rounded shadow-md border transition-opacity z-10 ${themeConfig.panelBg} ${themeConfig.panelBorder}`}>
-          <button onMouseDown={e => { e.preventDefault(); applyOriginalBlock(); }} className={`flex items-center px-2 py-1 text-xs rounded font-medium transition-colors ${themeConfig.btnHover} text-amber-700 dark:text-amber-300`} title="標記原文區塊 (>>> )"><ScrollText size={12} className="mr-1"/> 原文</button>
-          <button onMouseDown={e => { e.preventDefault(); applyFormat('==', '=='); }} className={`flex items-center px-2 py-1 text-xs rounded font-medium transition-colors ${themeConfig.btnHover} text-yellow-600 dark:text-yellow-400`} title="標記重點"><Highlighter size={12} className="mr-1"/> 重點</button>
-          <button onMouseDown={e => { e.preventDefault(); applyFormat('**', '**'); }} className={`flex items-center px-2 py-1 text-xs rounded font-medium transition-colors ${themeConfig.btnHover} text-teal-600 dark:text-teal-400`} title="標記粗體"><Bold size={12} className="mr-1"/> 粗體</button>
-          <button onMouseDown={handleExplain} className={`flex items-center px-2 py-1 text-xs rounded font-medium transition-colors ${themeConfig.btnHover} text-purple-600 dark:text-purple-400`} title="消文研討"><Sparkles size={12} className="mr-1"/> 消文</button>
-        </div>
+        {floatBar.show && !slashOpen && (
+          <div ref={barRef}
+            className={`absolute z-30 flex items-center gap-1 px-1.5 py-1 rounded-lg shadow-lg border ${themeConfig.panelBg} ${themeConfig.panelBorder}`}
+            style={{ left: floatBar.x, top: Math.max(floatBar.y - 44, -44), transform: 'translateX(-50%)' }}
+            onMouseDown={e => e.preventDefault()}>
+            <button onMouseDown={applyOriginalBlock()} className={`flex items-center px-1.5 py-1 text-xs rounded transition-colors ${themeConfig.btnHover} text-amber-700 dark:text-amber-300`} title="標記/取消原文 (>>>)"><ScrollText size={14} /></button>
+            <div className="w-px h-4 bg-stone-300/60 mx-0.5" />
+            <div className="relative flex items-center">
+              <button onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); setShowColors(v => !v); }} className={`flex items-center gap-1 px-1.5 py-1 text-xs rounded transition-colors ${themeConfig.btnHover} text-yellow-600 dark:text-yellow-400`} title="螢光筆顏色">
+                <Highlighter size={14} />
+                <span className="text-[10px] leading-none">▾</span>
+              </button>
+              {showColors && (
+                <div className={`absolute top-full left-1/2 -translate-x-1/2 mt-1 flex items-center gap-1.5 px-2 py-1.5 rounded-lg shadow-lg border ${themeConfig.panelBg} ${themeConfig.panelBorder}`}>
+                  {HIGHLIGHT_COLORS.map(c => (
+                    <button key={c.id}
+                      onMouseDown={applyHighlight(c.id)}
+                      title={c.name}
+                      className="w-5 h-5 rounded-full border border-black/10 hover:scale-125 transition-transform"
+                      style={{ backgroundColor: c.bg }} />
+                  ))}
+                  <div className="w-px h-4 bg-stone-300/60 mx-0.5" />
+                  <button onMouseDown={applyHighlight(0)} title="清除螢光筆" className={`text-[10px] px-1 rounded ${themeConfig.btnHover} opacity-70`}>清除</button>
+                </div>
+              )}
+            </div>
+            <button onMouseDown={applyFormat('**', '**')} className={`flex items-center px-1.5 py-1 text-xs rounded transition-colors ${themeConfig.btnHover} text-teal-600 dark:text-teal-400`} title="粗體"><Bold size={14} /></button>
+            <div className="w-px h-4 bg-stone-300/60 mx-0.5" />
+            <button onMouseDown={handleExplain()} className={`flex items-center px-1.5 py-1 text-xs rounded transition-colors ${themeConfig.btnHover} text-purple-600 dark:text-purple-400`} title="AI 解釋"><Sparkles size={14} /></button>
+          </div>
+        )}
 
-        {/* / 快速插入選單 */}
         {slashOpen && (
-          <div ref={menuRef} className={`absolute -top-36 left-0 w-56 rounded-lg shadow-xl border z-20 overflow-hidden ${themeConfig.panelBg} ${themeConfig.panelBorder}`}>
+          <div ref={slashRef} className={`absolute left-0 -top-2 -translate-y-full w-56 rounded-lg shadow-xl border z-30 overflow-hidden ${themeConfig.panelBg} ${themeConfig.panelBorder}`}>
             <div className={`px-3 py-2 text-xs font-bold opacity-60 uppercase tracking-wider border-b ${themeConfig.border}`}>快速插入模板</div>
             {SLASH_MENU_ITEMS.map((item, idx) => {
               const Icon = item.icon;
               return (
                 <button key={item.id} onMouseDown={e => { e.preventDefault(); insertSlashTemplate(item); }}
-                  className={`w-full text-left px-3 py-2.5 flex items-center gap-3 text-sm transition-colors ${idx === slashIndex ? (themeConfig.isDark ? 'bg-stone-700' : 'bg-stone-100') : ''} ${themeConfig.btnHover}`}>
+                  className={`w-full text-left px-3 py-2.5 flex items-center gap-3 text-sm transition-colors ${idx === slashActive ? (themeConfig.isDark ? 'bg-stone-700' : 'bg-stone-100') : ''} ${themeConfig.btnHover}`}>
                   <Icon size={16} className="opacity-70 shrink-0" />
                   <span>{item.label}</span>
                 </button>
@@ -184,15 +284,29 @@ const SmartTextarea = ({ value, onChange, onSplit, onExplain, onCreateNode, plac
           </div>
         )}
 
-        <textarea ref={ref} value={value} onChange={handleChange} onBlur={() => { if (!slashOpen) setIsEditing(false); }} onKeyDown={handleKeyDown}
-          className={`${className} resize-none overflow-hidden outline-none block w-full bg-transparent`} placeholder={placeholder} />
+        <textarea
+          ref={ref}
+          value={value}
+          onChange={handleChange}
+          onBlur={() => { /* keep state; outside click handler manages */ }}
+          onKeyDown={handleKeyDown}
+          onMouseUp={handleSelect}
+          onKeyUp={handleSelect}
+          onSelect={handleSelect}
+          onScroll={() => { if (floatBar.show) requestAnimationFrame(updateFloatBar); }}
+          className={`${className} resize-none overflow-hidden outline-none block w-full bg-transparent`}
+          placeholder={placeholder}
+        />
       </div>
     );
   }
 
   return (
-    <div onClick={handleClick} className={`${className} cursor-text whitespace-pre-wrap block w-full ${value ? 'min-h-[1.5rem]' : 'min-h-[1rem]'}`}
-      dangerouslySetInnerHTML={{ __html: value ? formatRichText(value, themeConfig) : `<div class="opacity-0 hover:opacity-50 transition-opacity italic text-sm select-none py-0.5 ${themeConfig.placeholder}">點擊新增內容...</div>` }} />
+    <div
+      onClick={handleClick}
+      className={`${className} cursor-text whitespace-pre-wrap block w-full ${value ? 'min-h-[1.5rem]' : 'min-h-[1rem]'}`}
+      dangerouslySetInnerHTML={{ __html: value ? formatRichText(value, themeConfig) : `<div class="opacity-0 hover:opacity-50 transition-opacity italic text-sm select-none py-0.5 ${themeConfig.placeholder}">點擊新增內容...</div>` }}
+    />
   );
 };
 

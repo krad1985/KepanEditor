@@ -1,9 +1,33 @@
+﻿export const HIGHLIGHT_COLORS = [
+  { id: 1, name: '黃', bg: '#FEF08A', color: '#713F12' },
+  { id: 2, name: '綠', bg: '#BBF7D0', color: '#14532D' },
+  { id: 3, name: '藍', bg: '#BFDBFE', color: '#1E3A8A' },
+  { id: 4, name: '粉', bg: '#FBCFE8', color: '#831843' },
+  { id: 5, name: '橘', bg: '#FED7AA', color: '#7C2D12' },
+  { id: 6, name: '紫', bg: '#DDD6FE', color: '#4C1D95' },
+];
+
+const colorMap = Object.fromEntries(HIGHLIGHT_COLORS.map(c => [String(c.id), c]));
+
+const highlightMark = (inner, colorId) => {
+  const c = colorMap[String(colorId)] || HIGHLIGHT_COLORS[0];
+  return `<mark class="hl hl-${c.id} px-1 mx-0.5 rounded" style="background:${c.bg};color:${c.color};padding-left:2px;padding-right:2px;border-radius:2px;">${inner}</mark>`;
+};
+
+const applyInline = (html, themeConfig) => {
+  // ==n:text== (numbered) OR ==text== (default color 1) - support multiline
+  html = html.replace(/==(?:(\d):)?([\s\S]*?)==/g, (m, n, inner) => highlightMark(inner, n || '1'));
+  // bold
+  html = html.replace(/\*\*([\s\S]*?)\*\*/g, `<strong class="font-bold ${themeConfig.bold}" style="font-weight: bold;">$1</strong>`);
+  return html;
+};
+
 export const formatRichText = (txt, themeConfig) => {
   if (!txt) return '';
   // 1. HTML escape
   let html = txt.replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-  // 2. Extract >>> 原文區塊 (連續多行 >>> 合併為一個區塊)
+  // 2. Extract >>> original blocks (consecutive >>> lines grouped)
   const originalBlocks = [];
   html = html.replace(/^&gt;&gt;&gt; ?(.*(?:\n&gt;&gt;&gt; ?.*)*)/gm, (match) => {
     const lines = match.split('\n').map(l => l.replace(/^&gt;&gt;&gt; ?/, ''));
@@ -13,23 +37,18 @@ export const formatRichText = (txt, themeConfig) => {
     return `@@ORIGINAL_BLOCK_${idx}@@`;
   });
 
-  // 3. Inline 格式：支援跨行 ( [\s\S] 匹配包含換行 )
-  html = html
-    .replace(/==([\s\S]*?)==/g, `<mark class="${themeConfig.highlight} px-1 mx-0.5 rounded">$1</mark>`)
-    .replace(/\*\*([\s\S]*?)\*\*/g, `<strong class="font-bold ${themeConfig.bold}" style="font-weight: bold;">$1</strong>`);
+  // 3. Inline formatting
+  html = applyInline(html, themeConfig);
 
-  // 4. 還原原文區塊
+  // 4. Restore original blocks
   html = html.replace(/@@ORIGINAL_BLOCK_(\d+)@@/g, (m, idx) => {
     let inner = originalBlocks[Number(idx)] || '';
-    // 區塊內也支援重點/粗體（跨行）
-    inner = inner
-      .replace(/==([\s\S]*?)==/g, `<mark class="${themeConfig.highlight} px-1 mx-0.5 rounded">$1</mark>`)
-      .replace(/\*\*([\s\S]*?)\*\*/g, `<strong class="font-bold ${themeConfig.bold}" style="font-weight: bold;">$1</strong>`);
+    inner = applyInline(inner, themeConfig);
     inner = inner.replace(/\n/g, '<br/>');
     const blockCls = themeConfig.originalBlock || 'bg-amber-50/80 border-l-4 border-amber-500/60 text-amber-900/90';
     return `<div class="${blockCls} my-2 py-2.5 px-3 rounded-r text-[15px] leading-[1.9] font-serif tracking-wide">${inner}</div>`;
   });
 
-  // 5. 剩餘換行轉 <br/>
+  // 5. Remaining newlines
   return html.replace(/\n/g, '<br/>');
 };
