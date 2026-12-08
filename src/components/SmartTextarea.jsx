@@ -91,6 +91,7 @@ const SmartTextarea = ({ value, onChange, onSplit, onExplain, onCreateNode, plac
       if (ref.current && ref.current.contains(e.target)) return;
       hideBar();
       setSlashOpen(false);
+      setIsEditing(false);
     };
     document.addEventListener('mousedown', handleDown);
     return () => document.removeEventListener('mousedown', handleDown);
@@ -355,7 +356,22 @@ const SmartTextarea = ({ value, onChange, onSplit, onExplain, onCreateNode, plac
           ref={ref}
           value={value}
           onChange={handleChange}
-          onBlur={() => { /* keep state; outside click handler manages */ }}
+          onBlur={() => {
+            // Delay so toolbar/slash mousedown handlers can run first.
+            setTimeout(() => {
+              const ae = document.activeElement;
+              if (barRef.current && barRef.current.contains(ae)) return;
+              if (slashRef.current && slashRef.current.contains(ae)) return;
+              if (ref.current && ref.current === ae) return;
+              // If selection bar is being interacted with via mouse, outside handler will manage.
+              // For keyboard focus leaving the textarea, exit edit mode.
+              if (!barRef.current?.contains(ae) && !slashRef.current?.contains(ae)) {
+                hideBar();
+                setSlashOpen(false);
+                setIsEditing(false);
+              }
+            }, 0);
+          }}
           onKeyDown={handleKeyDown}
           onMouseUp={handleSelect}
           onKeyUp={handleSelect}
