@@ -107,6 +107,7 @@ export default function App() {
   const [toastMessage, setToastMessage] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [showShortcuts, setShowShortcuts] = useState(false);
+  const [showWenshu, setShowWenshu] = useState(false);
   const toastTimer = useRef(null);
 
   const themeConfig = getTheme(settings.themeKey);
