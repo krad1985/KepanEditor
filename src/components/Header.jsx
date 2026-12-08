@@ -117,8 +117,6 @@ const Header = ({ mode, onModeChange, canUndo, canRedo, onUndo, onRedo, onOpenSe
           )}
         </div>
 
-        <div className="ml-auto shrink-0" />
-
         <div className={`w-px h-4 mx-0.5 shrink-0 ${themeConfig.border}`} />
 
         {/* 全部展開/收合 — 僅科判模式 */}
@@ -130,7 +128,9 @@ const Header = ({ mode, onModeChange, canUndo, canRedo, onUndo, onRedo, onOpenSe
           </>
         )}
 
-        {/* 文殊讀書法 */}
+        <div className="ml-auto shrink-0" />
+
+                {/* 文殊讀書法 */}
         <button onClick={onOpenWenshu} className={`p-1 rounded shrink-0 opacity-60 hover:opacity-100 ${themeConfig.btnHover}`} title="文殊讀書法參考"><BookOpen size={14} /></button>
 
         {/* 快捷鍵 */}
