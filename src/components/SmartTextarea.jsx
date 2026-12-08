@@ -93,8 +93,8 @@ const SmartTextarea = ({ value, onChange, onSplit, onExplain, onCreateNode, plac
   }, [hideBar]);
 
   const withSelection = (fn) => (e) => {
-    e.preventDefault();
-    e.stopPropagation();
+    e?.preventDefault?.();
+    e?.stopPropagation?.();
     const ta = ref.current;
     if (!ta) return;
     const { start, end } = floatBar;
@@ -278,7 +278,7 @@ const SmartTextarea = ({ value, onChange, onSplit, onExplain, onCreateNode, plac
             className={`absolute z-30 flex items-center gap-1 px-1.5 py-1 rounded-lg shadow-lg border ${themeConfig.panelBg} ${themeConfig.panelBorder}`}
             style={{ left: floatBar.x, top: Math.max(floatBar.y - 44, -44), transform: 'translateX(-50%)' }}
             onMouseDown={e => e.preventDefault()}>
-            <button onMouseDown={applyOriginal()} className={`flex items-center px-1.5 py-1 text-xs rounded transition-colors ${themeConfig.btnHover} text-amber-700 dark:text-amber-300`} title="標記/取消原文"><ScrollText size={14} /></button>
+            <button onMouseDown={applyOriginal} className={`flex items-center px-1.5 py-1 text-xs rounded transition-colors ${themeConfig.btnHover} text-amber-700 dark:text-amber-300`} title="標記/取消原文"><ScrollText size={14} /></button>
             <div className="w-px h-4 bg-stone-300/60 mx-0.5" />
             <div className="relative flex items-center">
               <button onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); setShowColors(v => !v); }} className={`flex items-center gap-1 px-1.5 py-1 text-xs rounded transition-colors ${themeConfig.btnHover} text-yellow-600 dark:text-yellow-400`} title="螢光筆顏色">
@@ -301,7 +301,7 @@ const SmartTextarea = ({ value, onChange, onSplit, onExplain, onCreateNode, plac
             </div>
             <button onMouseDown={applyFormat('**', '**')} className={`flex items-center px-1.5 py-1 text-xs rounded transition-colors ${themeConfig.btnHover} text-teal-600 dark:text-teal-400`} title="粗體"><Bold size={14} /></button>
             <div className="w-px h-4 bg-stone-300/60 mx-0.5" />
-            <button onMouseDown={handleExplain()} className={`flex items-center px-1.5 py-1 text-xs rounded transition-colors ${themeConfig.btnHover} text-purple-600 dark:text-purple-400`} title="AI 解釋"><Sparkles size={14} /></button>
+            <button onMouseDown={handleExplain} className={`flex items-center px-1.5 py-1 text-xs rounded transition-colors ${themeConfig.btnHover} text-purple-600 dark:text-purple-400`} title="AI 解釋"><Sparkles size={14} /></button>
           </div>
         )}
 
