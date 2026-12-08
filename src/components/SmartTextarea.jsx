@@ -20,6 +20,9 @@ const SmartTextarea = ({ value, onChange, onSplit, onExplain, onCreateNode, plac
   const mirrorRef = useRef(null);
   const barRef = useRef(null);
   const slashRef = useRef(null);
+  const selRef = useRef({ start: 0, end: 0 });
+  const valueRef = useRef(value);
+  valueRef.current = value;
 
   useEffect(() => {
     if (isEditing && ref.current) {
@@ -75,6 +78,7 @@ const SmartTextarea = ({ value, onChange, onSplit, onExplain, onCreateNode, plac
     const x = first.left - mirrorRect.left + Math.min(first.width, taRect.width) / 2;
     const y = first.top - mirrorRect.top - ta.scrollTop;
     const clampedX = Math.max(80, Math.min(x, taRect.width - 80));
+    selRef.current = { start, end };
     setFloatBar({ show: true, x: clampedX, y, start, end });
   }, [value, hideBar]);
 
@@ -97,31 +101,43 @@ const SmartTextarea = ({ value, onChange, onSplit, onExplain, onCreateNode, plac
     e?.stopPropagation?.();
     const ta = ref.current;
     if (!ta) return;
-    const { start, end } = floatBar;
-    if (start === end) return;
-    fn(ta, start, end);
+    // Use the textarea's actual value as source of truth to avoid stale prop issues.
+    const v = ta.value ?? valueRef.current ?? '';
+    // Prefer live selection when available, else stored ref (stable across renders).
+    let start = ta.selectionStart;
+    let end = ta.selectionEnd;
+    if (!(start >= 0 && end > start && end <= v.length)) {
+      start = selRef.current.start;
+      end = selRef.current.end;
+    }
+    if (!(start >= 0 && end > start && end <= v.length)) return;
+    fn(ta, start, end, v);
   };
 
-  const applyFormat = (prefix, suffix) => withSelection((ta, start, end) => {
-    const v = value || '';
-    const before = v.substring(0, start);
+  const applyFormat = (prefix, suffix) => withSelection((ta, start, end, v) => {
     const sel = v.substring(start, end);
+    if (!sel) return;
+    const before = v.substring(0, start);
     const after = v.substring(end);
     if (before.endsWith(prefix) && after.startsWith(suffix)) {
       const nv = before.slice(0, before.length - prefix.length) + sel + after.slice(suffix.length);
       onChange(nv);
-      setTimeout(() => { ta.focus(); ta.setSelectionRange(start - prefix.length, end - prefix.length); requestAnimationFrame(updateFloatBar); }, 0);
+      const ns = start - prefix.length; const ne = end - prefix.length;
+      selRef.current = { start: ns, end: ne };
+      setTimeout(() => { ta.focus(); ta.setSelectionRange(ns, ne); requestAnimationFrame(updateFloatBar); }, 0);
     } else {
       const nv = before + prefix + sel + suffix + after;
       onChange(nv);
-      setTimeout(() => { ta.focus(); ta.setSelectionRange(start + prefix.length, end + prefix.length); requestAnimationFrame(updateFloatBar); }, 0);
+      const ns = start + prefix.length; const ne = end + prefix.length;
+      selRef.current = { start: ns, end: ne };
+      setTimeout(() => { ta.focus(); ta.setSelectionRange(ns, ne); requestAnimationFrame(updateFloatBar); }, 0);
     }
   });
 
-  const applyHighlight = (colorIndex) => withSelection((ta, start, end) => {
-    const v = value || '';
+  const applyHighlight = (colorIndex) => withSelection((ta, start, end, v) => {
     const before = v.substring(0, start);
     const sel = v.substring(start, end);
+    if (!sel) return;
     const after = v.substring(end);
     const m = before.match(/==(\d:)?$/);
     if (m && after.startsWith('==')) {
@@ -129,8 +145,9 @@ const SmartTextarea = ({ value, onChange, onSplit, onExplain, onCreateNode, plac
       const prefixLen = m[0].length;
       const nv = before.slice(0, before.length - prefixLen) + sel + after.slice(2);
       onChange(nv);
-      const ns = start - prefixLen;
-      setTimeout(() => { ta.focus(); ta.setSelectionRange(ns, ns + sel.length); requestAnimationFrame(updateFloatBar); }, 0);
+      const ns = start - prefixLen; const ne = ns + sel.length;
+      selRef.current = { start: ns, end: ne };
+      setTimeout(() => { ta.focus(); ta.setSelectionRange(ns, ne); requestAnimationFrame(updateFloatBar); }, 0);
       setShowColors(false);
       return;
     }
@@ -138,15 +155,16 @@ const SmartTextarea = ({ value, onChange, onSplit, onExplain, onCreateNode, plac
     const prefix = `==${colorIndex}:`;
     const nv = before + prefix + sel + '==';
     onChange(nv);
-    const ns = start + prefix.length;
-    setTimeout(() => { ta.focus(); ta.setSelectionRange(ns, ns + sel.length); requestAnimationFrame(updateFloatBar); }, 0);
+    const ns = start + prefix.length; const ne = ns + sel.length;
+    selRef.current = { start: ns, end: ne };
+    setTimeout(() => { ta.focus(); ta.setSelectionRange(ns, ne); requestAnimationFrame(updateFloatBar); }, 0);
     setShowColors(false);
   });
 
-  const applyOriginal = withSelection((ta, start, end) => {
-    const v = value || '';
+  const applyOriginal = withSelection((ta, start, end, v) => {
     const before = v.substring(0, start);
     const sel = v.substring(start, end);
+    if (!sel) return;
     const after = v.substring(end);
 
     // toggle off inline ==o:...==
@@ -155,8 +173,9 @@ const SmartTextarea = ({ value, onChange, onSplit, onExplain, onCreateNode, plac
       const prefixLen = m[0].length;
       const nv = before.slice(0, before.length - prefixLen) + sel + after.slice(2);
       onChange(nv);
-      const ns = start - prefixLen;
-      setTimeout(() => { ta.focus(); ta.setSelectionRange(ns, ns + sel.length); requestAnimationFrame(updateFloatBar); }, 0);
+      const ns = start - prefixLen; const ne = ns + sel.length;
+      selRef.current = { start: ns, end: ne };
+      setTimeout(() => { ta.focus(); ta.setSelectionRange(ns, ne); requestAnimationFrame(updateFloatBar); }, 0);
       return;
     }
 
@@ -171,7 +190,9 @@ const SmartTextarea = ({ value, onChange, onSplit, onExplain, onCreateNode, plac
       const newLines = selectedLines.split('\n').map(l => l.replace(/^>>> ?/, '')).join('\n');
       const nv = v.substring(0, lineStart) + newLines + v.substring(lineEnd);
       onChange(nv);
-      setTimeout(() => { ta.focus(); ta.setSelectionRange(lineStart, lineStart + newLines.length); requestAnimationFrame(updateFloatBar); }, 0);
+      const ns = lineStart; const ne = lineStart + newLines.length;
+      selRef.current = { start: ns, end: ne };
+      setTimeout(() => { ta.focus(); ta.setSelectionRange(ns, ne); requestAnimationFrame(updateFloatBar); }, 0);
       return;
     }
 
@@ -182,7 +203,9 @@ const SmartTextarea = ({ value, onChange, onSplit, onExplain, onCreateNode, plac
       const newLines = selectedLines.split('\n').map(l => (l.startsWith('>>>') ? l : `>>> ${l}`)).join('\n');
       const nv = v.substring(0, lineStart) + newLines + v.substring(lineEnd);
       onChange(nv);
-      setTimeout(() => { ta.focus(); ta.setSelectionRange(lineStart, lineStart + newLines.length); requestAnimationFrame(updateFloatBar); }, 0);
+      const ns = lineStart; const ne = lineStart + newLines.length;
+      selRef.current = { start: ns, end: ne };
+      setTimeout(() => { ta.focus(); ta.setSelectionRange(ns, ne); requestAnimationFrame(updateFloatBar); }, 0);
       return;
     }
 
@@ -190,13 +213,14 @@ const SmartTextarea = ({ value, onChange, onSplit, onExplain, onCreateNode, plac
     const prefix = '==o:';
     const nv = before + prefix + sel + '==';
     onChange(nv);
-    const ns = start + prefix.length;
-    setTimeout(() => { ta.focus(); ta.setSelectionRange(ns, ns + sel.length); requestAnimationFrame(updateFloatBar); }, 0);
+    const ns = start + prefix.length; const ne = ns + sel.length;
+    selRef.current = { start: ns, end: ne };
+    setTimeout(() => { ta.focus(); ta.setSelectionRange(ns, ne); requestAnimationFrame(updateFloatBar); }, 0);
   });
 
-  const handleExplain = withSelection((ta, start, end) => {
-    const sel = (value || '').substring(start, end).trim();
-    if (sel && onExplain) onExplain(sel, value);
+  const handleExplain = withSelection((ta, start, end, v) => {
+    const sel = (v || '').substring(start, end).trim();
+    if (sel && onExplain) onExplain(sel, v);
   });
 
   const insertSlashTemplate = (item) => {
