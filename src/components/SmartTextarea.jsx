@@ -114,6 +114,20 @@ const SmartTextarea = ({ value, onChange, onSplit, onExplain, onCreateNode, plac
     fn(ta, start, end, v);
   };
 
+  const commitValue = (ta, nv, ns, ne) => {
+    // Update DOM first so selection can be set against the new value immediately.
+    ta.value = nv;
+    ta.style.height = 'auto';
+    ta.style.height = `${ta.scrollHeight}px`;
+    selRef.current = { start: ns, end: ne };
+    onChange(nv);
+    requestAnimationFrame(() => {
+      ta.focus();
+      try { ta.setSelectionRange(ns, ne); } catch {}
+      updateFloatBar();
+    });
+  };
+
   const applyFormat = (prefix, suffix) => withSelection((ta, start, end, v) => {
     const sel = v.substring(start, end);
     if (!sel) return;
@@ -121,16 +135,12 @@ const SmartTextarea = ({ value, onChange, onSplit, onExplain, onCreateNode, plac
     const after = v.substring(end);
     if (before.endsWith(prefix) && after.startsWith(suffix)) {
       const nv = before.slice(0, before.length - prefix.length) + sel + after.slice(suffix.length);
-      onChange(nv);
       const ns = start - prefix.length; const ne = end - prefix.length;
-      selRef.current = { start: ns, end: ne };
-      setTimeout(() => { ta.focus(); ta.setSelectionRange(ns, ne); requestAnimationFrame(updateFloatBar); }, 0);
+      commitValue(ta, nv, ns, ne);
     } else {
       const nv = before + prefix + sel + suffix + after;
-      onChange(nv);
       const ns = start + prefix.length; const ne = end + prefix.length;
-      selRef.current = { start: ns, end: ne };
-      setTimeout(() => { ta.focus(); ta.setSelectionRange(ns, ne); requestAnimationFrame(updateFloatBar); }, 0);
+      commitValue(ta, nv, ns, ne);
     }
   });
 
@@ -139,25 +149,28 @@ const SmartTextarea = ({ value, onChange, onSplit, onExplain, onCreateNode, plac
     const sel = v.substring(start, end);
     if (!sel) return;
     const after = v.substring(end);
-    const m = before.match(/==(\d:)?$/);
+
+    // Toggle off if selection is inside an existing ==...== / ==n:...== / ==o:...==
+    const m = before.match(/==(o|\d):$|==$/);
     if (m && after.startsWith('==')) {
-      // unwrap existing highlight
       const prefixLen = m[0].length;
       const nv = before.slice(0, before.length - prefixLen) + sel + after.slice(2);
-      onChange(nv);
       const ns = start - prefixLen; const ne = ns + sel.length;
-      selRef.current = { start: ns, end: ne };
-      setTimeout(() => { ta.focus(); ta.setSelectionRange(ns, ne); requestAnimationFrame(updateFloatBar); }, 0);
+      commitValue(ta, nv, ns, ne);
       setShowColors(false);
       return;
     }
+
+    // "clear" action: if not wrapped, just close palette.
     if (colorIndex === 0) { setShowColors(false); return; }
+
+    // Avoid nesting: if whole selection is already wrapped, replace wrapper.
+    const wrapped = sel.match(/^==(?:(o|\d):)?([\s\S]*?)==$/);
+    const inner = wrapped ? wrapped[2] : sel;
     const prefix = `==${colorIndex}:`;
-    const nv = before + prefix + sel + '==';
-    onChange(nv);
-    const ns = start + prefix.length; const ne = ns + sel.length;
-    selRef.current = { start: ns, end: ne };
-    setTimeout(() => { ta.focus(); ta.setSelectionRange(ns, ne); requestAnimationFrame(updateFloatBar); }, 0);
+    const nv = before + prefix + inner + '==' + after;
+    const ns = start + prefix.length; const ne = ns + inner.length;
+    commitValue(ta, nv, ns, ne);
     setShowColors(false);
   });
 
@@ -172,10 +185,8 @@ const SmartTextarea = ({ value, onChange, onSplit, onExplain, onCreateNode, plac
     if (m && after.startsWith('==')) {
       const prefixLen = m[0].length;
       const nv = before.slice(0, before.length - prefixLen) + sel + after.slice(2);
-      onChange(nv);
       const ns = start - prefixLen; const ne = ns + sel.length;
-      selRef.current = { start: ns, end: ne };
-      setTimeout(() => { ta.focus(); ta.setSelectionRange(ns, ne); requestAnimationFrame(updateFloatBar); }, 0);
+      commitValue(ta, nv, ns, ne);
       return;
     }
 
@@ -189,10 +200,7 @@ const SmartTextarea = ({ value, onChange, onSplit, onExplain, onCreateNode, plac
     if (allQuoted && selectedLines.trim().length > 0) {
       const newLines = selectedLines.split('\n').map(l => l.replace(/^>>> ?/, '')).join('\n');
       const nv = v.substring(0, lineStart) + newLines + v.substring(lineEnd);
-      onChange(nv);
-      const ns = lineStart; const ne = lineStart + newLines.length;
-      selRef.current = { start: ns, end: ne };
-      setTimeout(() => { ta.focus(); ta.setSelectionRange(ns, ne); requestAnimationFrame(updateFloatBar); }, 0);
+      commitValue(ta, nv, lineStart, lineStart + newLines.length);
       return;
     }
 
@@ -202,20 +210,18 @@ const SmartTextarea = ({ value, onChange, onSplit, onExplain, onCreateNode, plac
     if ((isMultiLine || isFullLine) && selectedLines.trim().length > 0) {
       const newLines = selectedLines.split('\n').map(l => (l.startsWith('>>>') ? l : `>>> ${l}`)).join('\n');
       const nv = v.substring(0, lineStart) + newLines + v.substring(lineEnd);
-      onChange(nv);
-      const ns = lineStart; const ne = lineStart + newLines.length;
-      selRef.current = { start: ns, end: ne };
-      setTimeout(() => { ta.focus(); ta.setSelectionRange(ns, ne); requestAnimationFrame(updateFloatBar); }, 0);
+      commitValue(ta, nv, lineStart, lineStart + newLines.length);
       return;
     }
 
     // Inline selection within text => use ==o:...== (like highlight/bold)
+    // If already wrapped with other marker, replace marker.
+    const wrapped = sel.match(/^==(?:(o|\d):)?([\s\S]*?)==$/);
+    const inner = wrapped ? wrapped[2] : sel;
     const prefix = '==o:';
-    const nv = before + prefix + sel + '==';
-    onChange(nv);
-    const ns = start + prefix.length; const ne = ns + sel.length;
-    selRef.current = { start: ns, end: ne };
-    setTimeout(() => { ta.focus(); ta.setSelectionRange(ns, ne); requestAnimationFrame(updateFloatBar); }, 0);
+    const nv = before + prefix + inner + '==' + after;
+    const ns = start + prefix.length; const ne = ns + inner.length;
+    commitValue(ta, nv, ns, ne);
   });
 
   const handleExplain = withSelection((ta, start, end, v) => {
