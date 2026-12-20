@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, ImageIcon, Leaf, Download, Sparkles, Wand2, ListTree } from './icons';
+import { X, ImageIcon, Leaf, Download, Sparkles, Wand2, ListTree } from 'lucide-react';
 import { formatRichText } from '../utils/formatUtils';
 import { THEMES } from '../constants/themes';
 

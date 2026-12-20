@@ -1,5 +1,5 @@
 import React, { memo, useRef, useEffect, useState } from 'react';
-import { ChevronRight, ChevronDown, GripVertical, Target, Trash2, AlignLeft, BookOpen, ImageIcon, Wand2, Leaf } from './icons';
+import { ChevronRight, ChevronDown, GripVertical, Target, Trash2, AlignLeft, BookOpen, ImageIcon, Wand2, Leaf } from 'lucide-react';
 import SmartTextarea from './SmartTextarea';
 
 /* 平滑折疊 — 用 max-height + requestAnimationFrame 實現動畫 */
@@ -37,7 +37,7 @@ const TreeNode = memo(({
   kepanNode, depth, mode, themeConfig, apiKeys,
   expandedTreeNodes, expandedContentNodes, expandedNoteNodes,
   deleteMenuId, dragInfo, isAILoadingId, actions, showToast,
-  searchQuery, hideTitle,
+  searchQuery,
 }) => {
   const isTreeExpanded = expandedTreeNodes.has(kepanNode.id);
   const isContentVisible = mode === 'text' || mode === 'split' || expandedContentNodes.has(kepanNode.id);
@@ -88,11 +88,10 @@ const TreeNode = memo(({
 
         <div className="flex-1 w-full min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            {!hideTitle && <input id={`input-${kepanNode.id}`} type="text" value={String(kepanNode.title || '')}
+            <input id={`input-${kepanNode.id}`} type="text" value={String(kepanNode.title || '')}
               onChange={e => actions.updateKepanNode(kepanNode.id, 'title', e.target.value)} onKeyDown={handleKeyDown}
               placeholder="輸入科判標題..."
-              className={`kepan-heading font-bold bg-transparent border-b border-transparent focus:outline-none transition-all flex-1 min-w-[150px] ${colorClass} ${mode === 'text' ? `${textSizeClass} mt-4 mb-1 pb-0` : 'text-lg mb-1 pb-1'}`} />}
-            {hideTitle && <div className="flex-1" />}
+              className={`font-bold bg-transparent border-b border-transparent focus:border-teal-500 focus:outline-none transition-all flex-1 min-w-[150px] ${colorClass} ${mode === 'text' ? `${textSizeClass} mt-4 mb-1 pb-0` : 'text-lg mb-1 pb-1'}`} />
 
             <div className={`flex items-center gap-1 shrink-0 ${mode === 'split' && !hasContent && !hasNote ? 'opacity-0' : ''}`}>
                 {mode === 'outline' && hasContent && (
@@ -147,8 +146,8 @@ const TreeNode = memo(({
           )}
 
           {isNoteVisible && (
-            <div className={`mb-2 mt-2 p-3 border-l-[3px] relative w-full ${themeConfig.noteBg}`}>
-              <div className="flex items-center gap-2 mb-1 text-xs font-bold opacity-70 tracking-[0.4em]"><Leaf size={12} /> 札 記</div>
+            <div className={`mb-2 mt-2 p-3 rounded-lg border-l-4 shadow-sm relative w-full ${themeConfig.noteBg}`}>
+              <div className="flex items-center gap-2 mb-1 text-xs font-bold opacity-70 uppercase tracking-widest"><Leaf size={12} /> Dharma Journaling</div>
               <SmartTextarea value={String(kepanNode.note || '')} onChange={val => actions.updateKepanNode(kepanNode.id, 'note', val)}
                 placeholder="在此記錄您的修行觀察、心相調伏或疑問 (支援浮動工具列)..." themeConfig={themeConfig} className="w-full bg-transparent text-sm leading-relaxed" />
             </div>

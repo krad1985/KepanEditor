@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Sparkles, Send } from './icons';
+import { X, Sparkles, Send } from 'lucide-react';
 import { formatRichText } from '../utils/formatUtils';
 
 const ExplainModal = ({ explainData, onClose, chatInput, onChatInputChange, onSendChat, isDark, themeConfig }) => {

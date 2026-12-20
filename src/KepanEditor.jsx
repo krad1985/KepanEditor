@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
-import { ListTree, Wand2 } from './components/icons';
+import { ListTree, Wand2 } from 'lucide-react';
 
 /* ---- 常數 ---- */
 import { THEMES, getTheme } from './constants/themes';
@@ -493,10 +493,6 @@ export default function App() {
     createNodeFromSelection,
   };
 
-  const countNodes = (nodes) => (nodes || []).reduce((sum, n) => sum + 1 + countNodes(n.children), 0);
-  const singleRoot = currentRenderData.length === 1 ? currentRenderData[0] : null;
-  const showPageHead = mode === 'text' && singleRoot;
-
   const splitContentRender = (nodes) => nodes?.map(n => (
     <div key={`split-${n.id}`} id={`split-content-${n.id}`} className="mb-6 group transition-colors duration-500 rounded p-2">
       <h3 className={`font-bold text-lg mb-2 ${themeConfig.bold}`}>{String(n.title || '')}</h3>
@@ -507,46 +503,26 @@ export default function App() {
   ));
 
   return (
-    <div data-theme={settings.themeKey} className={`theme-root min-h-screen flex flex-col isolate transition-colors duration-300 ${themeConfig.text}`} style={{ fontFamily: FONT_STYLES[settings.fontFamily] || FONT_STYLES['font-sans'] }}>
+    <div className={`min-h-screen flex flex-col isolate transition-colors duration-300 ${themeConfig.bg} ${themeConfig.text}`} style={{ fontFamily: FONT_STYLES[settings.fontFamily] || FONT_STYLES['font-sans'] }}>
       <Toast message={toastMessage} onClose={() => setToastMessage(null)} isDark={isDark} />
-      {/* 主題資產：桌面紋樣（僅頁外） */}
-      <div aria-hidden="true" className="desk-pattern" />
+      {/* 經本紙紋底層 */}
+      <div aria-hidden="true" className={`paper-layer ${isDark ? 'paper-dark' : 'paper-light'}`} />
       <LoadingOverlay visible={!!isAILoadingId} isDark={isDark} />
-      <Header docTitle={kepanTree[0]?.title} mode={mode} onModeChange={setMode} canUndo={canUndo} canRedo={canRedo} onUndo={undo} onRedo={redo} onOpenSettings={() => setShowSettings(true)} onNewFile={handleNewFile} onImportFile={handleImportFile} onCopyMarkdown={handleCopyMarkdown} onExportJSON={handleExportJSON} onExportMarkdown={handleExportMarkdown} onExportWord={handleExportWord} isDark={isDark} themeConfig={themeConfig} isThemeMenuOpen={isThemeMenuOpen} onToggleThemeMenu={() => setIsThemeMenuOpen(v => !v)} onSelectTheme={handleSelectTheme} THEMES={THEMES} activeThemeKey={settings.themeKey} onExpandAll={expandAll} onCollapseAll={collapseAll} onOpenShortcuts={() => setShowShortcuts(true)} searchQuery={searchQuery} onSearchChange={handleSearchChange} searchResults={searchResults} onSearchSelect={handleSearchSelect} onAnalyze={handleFullAnalysis} onOpenWenshu={() => setShowWenshu(true)} />
+      <Header mode={mode} onModeChange={setMode} canUndo={canUndo} canRedo={canRedo} onUndo={undo} onRedo={redo} onOpenSettings={() => setShowSettings(true)} onNewFile={handleNewFile} onImportFile={handleImportFile} onCopyMarkdown={handleCopyMarkdown} onExportJSON={handleExportJSON} onExportMarkdown={handleExportMarkdown} onExportWord={handleExportWord} isDark={isDark} themeConfig={themeConfig} isThemeMenuOpen={isThemeMenuOpen} onToggleThemeMenu={() => setIsThemeMenuOpen(v => !v)} onSelectTheme={handleSelectTheme} THEMES={THEMES} activeThemeKey={settings.themeKey} onExpandAll={expandAll} onCollapseAll={collapseAll} onOpenShortcuts={() => setShowShortcuts(true)} searchQuery={searchQuery} onSearchChange={handleSearchChange} searchResults={searchResults} onSearchSelect={handleSearchSelect} onAnalyze={handleFullAnalysis} onOpenWenshu={() => setShowWenshu(true)} />
       <Breadcrumbs path={currentBreadcrumbPath} activeDropdownId={activeBreadcrumbDropdown} onSetFocus={setFocusId} onToggleDropdown={setActiveBreadcrumbDropdown} onClearFocus={handleClearFocus} themeConfig={themeConfig} />
       <main className="flex-1 overflow-auto p-4 md:p-8 flex justify-center" onClick={() => { setActiveBreadcrumbDropdown(null); setIsThemeMenuOpen(false); }}>
         {mode === 'map' ? (
           <MapMode nodes={currentRenderData} themeConfig={themeConfig} />
         ) : mode === 'split' ? (
           <div className="w-full max-w-7xl flex gap-6 h-[80vh]">
-            <div className="page-panel-plain w-1/3 overflow-y-auto p-6">
+            <div className={`w-1/3 overflow-y-auto p-6 rounded-lg shadow-sm border ${themeConfig.panelBg} ${themeConfig.panelBorder}`}>
               {currentRenderData.map(rn => <TreeNode key={rn.id} kepanNode={rn} depth={0} mode={mode} themeConfig={themeConfig} apiKeys={settings.apiKeys} expandedTreeNodes={expandedTreeNodes} expandedContentNodes={expandedContentNodes} expandedNoteNodes={expandedNoteNodes} deleteMenuId={deleteMenuId} dragInfo={dragInfo} isAILoadingId={isAILoadingId} actions={commonActions} showToast={showToast} searchQuery={searchQuery} />)}
             </div>
-            <div className="page-panel-plain w-2/3 overflow-y-auto p-8">{splitContentRender(currentRenderData)}</div>
+            <div className={`w-2/3 overflow-y-auto p-8 rounded-lg shadow-sm border ${themeConfig.panelBg} ${themeConfig.panelBorder}`}>{splitContentRender(currentRenderData)}</div>
           </div>
         ) : (
-          <div className="page-panel w-full max-w-4xl px-6 py-10 md:px-14 md:py-11 min-h-[80vh]">
-            <div aria-hidden="true" className="bookmark-ribbon" />
-            {showPageHead && (
-              <div className="page-head flex items-end justify-between gap-4 pb-4 mb-2">
-                <div className="min-w-0 flex-1">
-                  <div className="text-xs tracking-[0.5em] opacity-60">科 判</div>
-                  <input type="text" value={String(singleRoot.title || '')}
-                    onChange={e => updateKepanNode(singleRoot.id, 'title', e.target.value)}
-                    placeholder="輸入科判標題..."
-                    className="page-title-input w-full text-[25px] md:text-[32px] leading-snug font-bold tracking-wide border-b border-transparent mt-1" />
-                </div>
-                <div className="text-right shrink-0 md:pr-8">
-                  <span className="seal-badge">聞</span>
-                  {countNodes(currentRenderData) > 1 && (
-                    <div className="hidden sm:block text-[12.5px] opacity-60 mt-1.5 whitespace-nowrap">
-                      {(singleRoot.children?.length || 0) > 0 ? `${singleRoot.children.length} 科・` : ''}{countNodes(currentRenderData) - 1} 節點
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-            {currentRenderData.map(rn => <TreeNode key={rn.id} kepanNode={rn} depth={0} mode={mode} themeConfig={themeConfig} apiKeys={settings.apiKeys} expandedTreeNodes={expandedTreeNodes} expandedContentNodes={expandedContentNodes} expandedNoteNodes={expandedNoteNodes} deleteMenuId={deleteMenuId} dragInfo={dragInfo} isAILoadingId={isAILoadingId} actions={commonActions} showToast={showToast} hideTitle={showPageHead && rn.id === singleRoot.id} />)}
+          <div className={`w-full max-w-4xl p-8 rounded-lg shadow-sm border min-h-[80vh] ${themeConfig.panelBg} ${themeConfig.panelBorder}`}>
+            {currentRenderData.map(rn => <TreeNode key={rn.id} kepanNode={rn} depth={0} mode={mode} themeConfig={themeConfig} apiKeys={settings.apiKeys} expandedTreeNodes={expandedTreeNodes} expandedContentNodes={expandedContentNodes} expandedNoteNodes={expandedNoteNodes} deleteMenuId={deleteMenuId} dragInfo={dragInfo} isAILoadingId={isAILoadingId} actions={commonActions} showToast={showToast} />)}
           </div>
         )}
       </main>

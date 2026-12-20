@@ -1,5 +1,5 @@
 import React from 'react';
-import { Wand2 } from './icons';
+import { Wand2 } from 'lucide-react';
 
 const LoadingOverlay = ({ visible, isDark }) => {
   if (!visible) return null;

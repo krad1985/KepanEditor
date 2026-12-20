@@ -1,5 +1,5 @@
 ﻿import React from 'react';
-import { BookOpen, X, Eye, Sparkles, PenLine, Users, Swords, Shuffle, Mic } from './icons';
+import { BookOpen, X, Eye, Sparkles, PenLine, Users, Swords, Shuffle, Mic } from 'lucide-react';
 
 const WENSHU_STEPS = [
   { id: 1, title: '一 遍 略觀大意', icon: Eye, desc: '以鳥瞰展開全卷，梳理經文脈絡，找出自己興趣點。' },

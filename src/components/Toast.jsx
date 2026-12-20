@@ -1,5 +1,5 @@
 import React from 'react';
-import { X } from './icons';
+import { X } from 'lucide-react';
 
 const Toast = ({ message, onClose, isDark }) => {
   if (!message) return null;
