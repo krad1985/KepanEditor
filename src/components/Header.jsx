@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { ListTree, BookText, Columns, Map, Undo2, Redo2, Palette, Settings, FilePlus, FolderOpen, DownloadCloud, Copy, Save, Search, Keyboard, X, ChevronsUpDown, ChevronsDownUp, Sparkles, BookOpen } from 'lucide-react';
+import { ListTree, BookText, Columns, Map, Undo2, Redo2, Palette, Settings, FilePlus, FolderOpen, DownloadCloud, Copy, Save, Search, Keyboard, X, ChevronsUpDown, ChevronsDownUp, Sparkles, BookOpen } from './icons';
 
 const MODES = [
   { key: 'text', label: '原文', icon: BookText },
@@ -8,7 +8,7 @@ const MODES = [
   { key: 'map', label: '鳥瞰', icon: Map },
 ];
 
-const Header = ({ mode, onModeChange, canUndo, canRedo, onUndo, onRedo, onOpenSettings, onNewFile, onImportFile, onCopyMarkdown, onExportJSON, onExportMarkdown, onExportWord, isDark, themeConfig, isThemeMenuOpen, onToggleThemeMenu, onSelectTheme, THEMES, activeThemeKey, onExpandAll, onCollapseAll, onOpenShortcuts, searchQuery, onSearchChange, searchResults, onSearchSelect, onAnalyze, onOpenWenshu }) => {
+const Header = ({ docTitle, mode, onModeChange, canUndo, canRedo, onUndo, onRedo, onOpenSettings, onNewFile, onImportFile, onCopyMarkdown, onExportJSON, onExportMarkdown, onExportWord, isDark, themeConfig, isThemeMenuOpen, onToggleThemeMenu, onSelectTheme, THEMES, activeThemeKey, onExpandAll, onCollapseAll, onOpenShortcuts, searchQuery, onSearchChange, searchResults, onSearchSelect, onAnalyze, onOpenWenshu }) => {
   const [searchOpen, setSearchOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const searchRef = useRef(null);
@@ -49,8 +49,8 @@ const Header = ({ mode, onModeChange, canUndo, canRedo, onUndo, onRedo, onOpenSe
   }, [exportOpen]);
 
   return (
-    <header className={`shadow-sm px-2 py-1.5 sticky top-0 z-20 border-b ${themeConfig.headerBg} ${themeConfig.border}`}>
-      <div className="flex items-center gap-0.5 overflow-x-auto flex-nowrap"
+    <header className="app-header px-3 py-2 sticky top-0 z-20">
+      <div className="flex items-center gap-0.5 flex-wrap md:flex-nowrap md:overflow-x-auto"
         style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
         {/* 標題 — 題簽：線裝書封面的書籤條 */}
         <h1 className="flex items-center shrink-0 mr-1.5">
@@ -59,32 +59,36 @@ const Header = ({ mode, onModeChange, canUndo, canRedo, onUndo, onRedo, onOpenSe
           </span>
           <span className="ml-1 w-1 self-stretch rounded-full bg-gradient-to-b from-transparent via-[#9e2b25]/50 to-transparent" aria-hidden="true" />
         </h1>
+        <div className="hidden md:block shrink-0 mr-1 leading-tight">
+          <div className="text-sm tracking-wide max-w-[180px] truncate">{docTitle || '未命名科判'}</div>
+          <div className="text-[11px] tracking-[0.2em] opacity-55">經典科判編輯器</div>
+        </div>
 
         {/* 檔案操作 */}
-        <button onClick={onNewFile} className={`p-1 rounded shrink-0 opacity-60 hover:opacity-100 ${themeConfig.btnHover}`} title="開新檔"><FilePlus size={14} /></button>
-        <label className={`p-1 rounded shrink-0 opacity-60 hover:opacity-100 cursor-pointer ${themeConfig.btnHover}`} title="開啟檔案">
-          <FolderOpen size={14} /><input type="file" accept=".json,.md,.markdown" onChange={onImportFile} className="hidden" />
+        <button onClick={onNewFile} className="header-tool p-1.5 rounded-lg shrink-0 transition-colors" title="開新檔"><FilePlus size={16} /></button>
+        <label className="header-tool p-1.5 rounded-lg shrink-0 cursor-pointer transition-colors" title="開啟檔案">
+          <FolderOpen size={16} /><input type="file" accept=".json,.md,.markdown" onChange={onImportFile} className="hidden" />
         </label>
-        <button ref={exportBtnRef} onClick={toggleExport} className={`p-1 rounded shrink-0 opacity-60 hover:opacity-100 ${themeConfig.btnHover}`} title="匯出"><DownloadCloud size={14} /></button>
+        <button ref={exportBtnRef} onClick={toggleExport} className="header-tool p-1.5 rounded-lg shrink-0 transition-colors" title="匯出"><DownloadCloud size={16} /></button>
 
-        <div className={`w-px h-4 mx-0.5 shrink-0 ${themeConfig.border}`} />
+        <div className="header-sep w-px h-6 mx-1 shrink-0" />
 
         {/* 模式切換 */}
-        <div className={`flex rounded-md p-0.5 border gap-0.5 shrink-0 ${themeConfig.panelBg} ${themeConfig.panelBorder}`}>
+        <div className="mode-group flex rounded-[10px] p-[3px] gap-0.5 shrink-0 mx-auto">
           {MODES.map(opt => { const Icon = opt.icon; const active = mode === opt.key; return (
             <button key={opt.key} onClick={() => onModeChange(opt.key)}
-              className={`flex items-center justify-center w-7 h-6 rounded text-xs transition-colors ${active ? (isDark ? 'bg-stone-700 text-teal-300 shadow-sm' : 'bg-white shadow-sm text-teal-700') : `opacity-60 ${themeConfig.btnHover}`}`}
-              title={opt.label}><Icon size={14} /></button>
+              className={`mode-btn flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-[7px] text-sm transition-colors ${active ? 'active' : ''}`}
+              title={opt.label}><Icon size={14} />{opt.label}</button>
           );})}
         </div>
 
-        <div className={`w-px h-4 mx-0.5 shrink-0 ${themeConfig.border}`} />
+        <div className="header-sep w-px h-6 mx-1 shrink-0" />
 
         {/* 復原/重做 */}
-        <button onClick={onUndo} disabled={!canUndo} className={`p-1 rounded shrink-0 transition-colors ${!canUndo ? 'opacity-30 cursor-not-allowed' : `${themeConfig.btnHover}`}`} title="復原 (Ctrl+Z)"><Undo2 size={14}/></button>
-        <button onClick={onRedo} disabled={!canRedo} className={`p-1 rounded shrink-0 transition-colors ${!canRedo ? 'opacity-30 cursor-not-allowed' : `${themeConfig.btnHover}`}`} title="重做 (Ctrl+Y)"><Redo2 size={14}/></button>
+        <button onClick={onUndo} disabled={!canUndo} className={`p-1 rounded shrink-0 transition-colors ${!canUndo ? 'opacity-30 cursor-not-allowed' : `${themeConfig.btnHover}`}`} title="復原 (Ctrl+Z)"><Undo2 size={16}/></button>
+        <button onClick={onRedo} disabled={!canRedo} className={`p-1 rounded shrink-0 transition-colors ${!canRedo ? 'opacity-30 cursor-not-allowed' : `${themeConfig.btnHover}`}`} title="重做 (Ctrl+Y)"><Redo2 size={16}/></button>
 
-        <div className={`w-px h-4 mx-0.5 shrink-0 ${themeConfig.border}`} />
+        <div className="header-sep w-px h-6 mx-1 shrink-0" />
 
         {/* 搜尋 */}
         <div className="relative shrink-0">
@@ -92,7 +96,7 @@ const Header = ({ mode, onModeChange, canUndo, canRedo, onUndo, onRedo, onOpenSe
             <div className="flex items-center">
               <input ref={searchRef} type="text" value={searchQuery} onChange={e => onSearchChange(e.target.value)}
                 placeholder="搜尋..."
-                className={`w-28 md:w-40 px-1.5 py-0.5 text-xs rounded border outline-none ${isDark ? 'bg-stone-800 border-stone-700 text-stone-200 placeholder-stone-500' : 'bg-white border-stone-300 text-stone-800 placeholder-stone-400'}`} />
+                className="w-28 md:w-40 px-2 py-1 text-sm rounded-lg border border-white/20 bg-black/30 text-[#f3e9cf] placeholder-white/40 outline-none" />
               <button onClick={() => { setSearchOpen(false); onSearchChange(''); }} className={`-ml-5 p-0.5 rounded-full opacity-50 hover:opacity-100 ${themeConfig.btnHover}`}><X size={11} /></button>
               {searchQuery && searchResults && (
                 <div className={`absolute top-full left-0 mt-1 w-52 max-h-52 overflow-y-auto rounded-lg shadow-xl border z-50 ${themeConfig.panelBg} ${themeConfig.panelBorder}`}>
@@ -111,41 +115,41 @@ const Header = ({ mode, onModeChange, canUndo, canRedo, onUndo, onRedo, onOpenSe
               )}
             </div>
           ) : (
-            <button onClick={() => setSearchOpen(true)} className={`p-1 rounded shrink-0 opacity-60 hover:opacity-100 ${themeConfig.btnHover}`} title="搜尋節點">
-              <Search size={14} />
+            <button onClick={() => setSearchOpen(true)} className="header-tool p-1.5 rounded-lg shrink-0 transition-colors" title="搜尋節點">
+              <Search size={16} />
             </button>
           )}
         </div>
 
-        <div className={`w-px h-4 mx-0.5 shrink-0 ${themeConfig.border}`} />
+        <div className="header-sep w-px h-6 mx-1 shrink-0" />
 
         {/* 全部展開/收合 — 僅科判模式 */}
         {mode === 'outline' && (
           <>
 
-            <button onClick={onExpandAll} className={`p-1 rounded shrink-0 opacity-60 hover:opacity-100 ${themeConfig.btnHover}`} title="全部展開"><ChevronsDownUp size={14} /></button>
-            <button onClick={onCollapseAll} className={`p-1 rounded shrink-0 opacity-60 hover:opacity-100 ${themeConfig.btnHover}`} title="全部收合"><ChevronsUpDown size={14} /></button>
+            <button onClick={onExpandAll} className="header-tool p-1.5 rounded-lg shrink-0 transition-colors" title="全部展開"><ChevronsDownUp size={16} /></button>
+            <button onClick={onCollapseAll} className="header-tool p-1.5 rounded-lg shrink-0 transition-colors" title="全部收合"><ChevronsUpDown size={16} /></button>
           </>
         )}
 
         <div className="ml-auto shrink-0" />
 
                 {/* 文殊讀書法 */}
-        <button onClick={onOpenWenshu} className={`p-1 rounded shrink-0 opacity-60 hover:opacity-100 ${themeConfig.btnHover}`} title="文殊讀書法參考"><BookOpen size={14} /></button>
+        <button onClick={onOpenWenshu} className="header-tool p-1.5 rounded-lg shrink-0 transition-colors" title="文殊讀書法參考"><BookOpen size={16} /></button>
 
         {/* 快捷鍵 */}
-        <button onClick={onOpenShortcuts} className={`p-1 rounded shrink-0 opacity-60 hover:opacity-100 ${themeConfig.btnHover}`} title="快捷鍵一覽"><Keyboard size={14} /></button>
+        <button onClick={onOpenShortcuts} className="header-tool p-1.5 rounded-lg shrink-0 transition-colors" title="快捷鍵一覽"><Keyboard size={16} /></button>
 
         {/* AI 整文分析 */}
-        <button onClick={onAnalyze} className={`p-1 rounded shrink-0 opacity-60 hover:opacity-100 ${themeConfig.btnHover}`} title="AI 整文分析：摘要・金句・標籤"><Sparkles size={14} /></button>
+        <button onClick={onAnalyze} className="header-tool p-1.5 rounded-lg shrink-0 transition-colors" title="AI 整文分析：摘要・金句・標籤"><Sparkles size={16} /></button>
 
         {/* 主題 (觸發按鈕) */}
         <span ref={themeBtnRef}>
-          <button onClick={toggleTheme} className={`p-1 rounded shrink-0 opacity-60 hover:opacity-100 ${themeConfig.btnHover}`} title="切換主題"><Palette size={14}/></button>
+          <button onClick={toggleTheme} className="header-tool p-1.5 rounded-lg shrink-0 transition-colors" title="切換主題"><Palette size={16}/></button>
         </span>
 
         {/* 設定 */}
-        <button onClick={onOpenSettings} className={`p-1 rounded shrink-0 opacity-60 hover:opacity-100 ${themeConfig.btnHover}`} title="設定"><Settings size={14}/></button>
+        <button onClick={onOpenSettings} className="header-tool p-1.5 rounded-lg shrink-0 transition-colors" title="設定"><Settings size={16}/></button>
       </div>
 
       {/* 匯出下拉選單 (在 overflow 容器之外 render) */}

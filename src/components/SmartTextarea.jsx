@@ -1,5 +1,5 @@
 ﻿import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Highlighter, Bold, Sparkles, ScrollText, MessageSquarePlus, Link2, ListChecks, Lightbulb } from 'lucide-react';
+import { Highlighter, Bold, Sparkles, ScrollText, MessageSquarePlus, Link2, ListChecks, Lightbulb } from './icons';
 import { formatRichText, HIGHLIGHT_COLORS } from '../utils/formatUtils';
 
 const SLASH_MENU_ITEMS = [

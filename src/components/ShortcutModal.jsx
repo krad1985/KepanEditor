@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Keyboard } from 'lucide-react';
+import { X, Keyboard } from './icons';
 
 const SHORTCUTS = [
   { category: '樹狀操作', keys: [

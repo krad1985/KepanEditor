@@ -63,3 +63,150 @@ body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
+
+/* ── 主題資產：每個主題一組桌面／紋樣／工具列／經頁／界格／書籤 ──
+   氣氛在外框，內文保持單純；題簽與印章朱砂為品牌，不隨主題改變。 */
+.theme-root { background: var(--desk-bg); }
+.desk-pattern {
+  position: fixed; inset: 0; z-index: -10; pointer-events: none;
+  background-image: var(--desk-pattern);
+}
+.app-header {
+  background: var(--header-bg); color: var(--header-text);
+  border-bottom: 1px solid var(--header-line);
+  box-shadow: 0 10px 30px rgba(0,0,0,.35);
+}
+.header-tool { color: var(--header-text); opacity: .72; }
+.header-tool:hover { opacity: 1; background: rgba(201,164,92,.14); }
+.header-sep { background: linear-gradient(180deg, transparent, var(--header-line), transparent); }
+.mode-group { background: rgba(0,0,0,.32); border: 1px solid var(--header-line); }
+.mode-btn { color: var(--header-text); opacity: .72; letter-spacing: .22em; }
+.mode-btn:hover { opacity: 1; background: rgba(201,164,92,.14); }
+.mode-btn.active {
+  opacity: 1; font-weight: 700; color: #5a3d1e;
+  background: linear-gradient(180deg, #f7efdb, #eadfc2);
+  box-shadow: 0 1px 4px rgba(0,0,0,.4), inset 0 0 0 1px rgba(138,90,43,.35);
+}
+.page-panel, .page-panel-plain {
+  position: relative; border-radius: 6px;
+  background: var(--page-bg); color: var(--page-text);
+  box-shadow: 0 30px 60px rgba(0,0,0,.45), 0 4px 14px rgba(0,0,0,.35);
+}
+.page-panel::before {
+  content: ""; position: absolute; inset: 14px; pointer-events: none;
+  border: 1.5px solid var(--frame); border-radius: 3px;
+}
+.page-panel::after {
+  content: ""; position: absolute; inset: 19px; pointer-events: none;
+  border: 1px solid var(--frame-soft); border-radius: 2px;
+}
+.bookmark-ribbon {
+  position: absolute; top: -6px; right: 24px; z-index: 2;
+  width: 14px; height: 150px; border-radius: 0 0 3px 3px;
+  background: var(--bookmark); box-shadow: 2px 4px 8px rgba(0,0,0,.35);
+}
+.bookmark-ribbon::after {
+  content: "聞"; position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%);
+  color: #fdf6ec; font-family: 'LXGW WenKai TC','Kaiti TC',serif; font-size: 12px;
+}
+@media (max-width: 760px) {
+  .bookmark-ribbon { display: none; }
+  .mode-group { order: 10; width: 100%; }
+  .mode-btn { flex: 1; justify-content: center; letter-spacing: .08em; padding-left: 2px; padding-right: 2px; white-space: nowrap; }
+  .mode-btn svg { display: none; }
+}
+.kepan-heading { font-family: 'LXGW WenKai TC','Noto Serif TC','Kaiti TC',serif; }
+.page-head { border-bottom: 1px solid var(--frame-soft); }
+.page-title-input {
+  font-family: 'LXGW WenKai TC','Noto Serif TC','Kaiti TC',serif;
+  color: var(--title-color); background: transparent;
+}
+.page-title-input:focus { outline: none; border-bottom: 1px solid var(--frame); }
+.seal-badge {
+  display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 4px;
+  background: #9e2b25; color: #fdf6ec; font-size: 15px;
+  font-family: 'LXGW WenKai TC','Kaiti TC',serif;
+  box-shadow: inset 0 0 0 1.5px rgba(253,246,236,.5);
+}
+
+/* 聞思經本（預設）：深色書桌雲紋、宣紙經頁、朱砂界格 */
+[data-theme="default"] {
+  --desk-bg: radial-gradient(1200px 600px at 50% -10%, rgba(201,164,92,.14), transparent 60%), linear-gradient(160deg,#232a33,#171c22 70%);
+  --desk-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='140' viewBox='0 0 220 140'%3E%3Cg fill='none' stroke='%23c9a45c' stroke-opacity='0.10' stroke-width='1.4'%3E%3Cpath d='M20 100 q25-28 55-10 q30-22 52 2 q26-14 40 8'/%3E%3Cpath d='M60 118 q22-20 46-8 q24-16 44 0'/%3E%3Ccircle cx='178' cy='34' r='13'/%3E%3Ccircle cx='178' cy='34' r='6'/%3E%3C/g%3E%3C/svg%3E");
+  --header-bg: linear-gradient(180deg,#2b2118,#211a12); --header-text: #e8dcc0; --header-line: rgba(201,164,92,.45);
+  --page-bg: repeating-linear-gradient(0deg, transparent 0 11px, rgba(168,148,128,.05) 11px 12px), linear-gradient(180deg,#fbf7ec,#f5edd9);
+  --page-text: #2e2a24; --frame: rgba(158,43,37,.4); --frame-soft: rgba(158,43,37,.22);
+  --bookmark: linear-gradient(180deg,#a9342c,#7e1f1a); --title-color: #274156;
+}
+/* 貝葉經黃：暖棕桌面、貝葉橫紋、赭石界格 */
+[data-theme="beige"] {
+  --desk-bg: radial-gradient(1100px 600px at 50% -10%, rgba(212,165,116,.25), transparent 60%), linear-gradient(160deg,#4a3826,#2e2115 75%);
+  --desk-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='90' viewBox='0 0 200 90'%3E%3Cg stroke='%23d4a574' stroke-opacity='0.13'%3E%3Cpath d='M0 18 H200'/%3E%3Cpath d='M0 44 H200'/%3E%3Cpath d='M0 70 H200'/%3E%3C/g%3E%3Ccircle cx='100' cy='44' r='7' fill='none' stroke='%23d4a574' stroke-opacity='0.16'/%3E%3C/svg%3E");
+  --header-bg: linear-gradient(180deg,#3d2c1c,#2c1f12); --header-text: #ecdfc4; --header-line: rgba(212,165,116,.45);
+  --page-bg: repeating-linear-gradient(0deg, transparent 0 17px, rgba(139,90,43,.10) 17px 18px), linear-gradient(180deg,#fdf8ea,#f3e6c8);
+  --page-text: #4a3a28; --frame: rgba(138,90,43,.5); --frame-soft: rgba(138,90,43,.28);
+  --bookmark: linear-gradient(180deg,#a06a2c,#7c4f1d); --title-color: #5a4020;
+}
+/* 羊皮古卷：深褐桌面、羊皮紙頁 */
+[data-theme="parchment"] {
+  --desk-bg: radial-gradient(1100px 600px at 50% -10%, rgba(196,154,108,.22), transparent 60%), linear-gradient(160deg,#3a2f22,#241b12 75%);
+  --desk-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='90' viewBox='0 0 200 90'%3E%3Cg stroke='%23c49a6c' stroke-opacity='0.12'%3E%3Cpath d='M0 18 H200'/%3E%3Cpath d='M0 44 H200'/%3E%3Cpath d='M0 70 H200'/%3E%3C/g%3E%3C/svg%3E");
+  --header-bg: linear-gradient(180deg,#33271a,#241a10); --header-text: #e9dbc0; --header-line: rgba(196,154,108,.45);
+  --page-bg: repeating-linear-gradient(0deg, transparent 0 11px, rgba(150,120,80,.07) 11px 12px), linear-gradient(180deg,#f6ecd4,#eee0c2);
+  --page-text: #4a3f35; --frame: rgba(150,110,60,.5); --frame-soft: rgba(150,110,60,.28);
+  --bookmark: linear-gradient(180deg,#8a5a2b,#68421d); --title-color: #4a3520;
+}
+/* 檀木沉黑：木紋桌面、深色經頁、金界格 */
+[data-theme="dark"] {
+  --desk-bg: radial-gradient(1100px 600px at 50% -10%, rgba(201,164,92,.12), transparent 60%), linear-gradient(160deg,#1d1813,#120e0a 75%);
+  --desk-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='60' viewBox='0 0 240 60'%3E%3Cg fill='none' stroke='%23c9a45c' stroke-opacity='0.09' stroke-width='1.3'%3E%3Cpath d='M0 14 q60-8 120 0 t120 0'/%3E%3Cpath d='M0 34 q60-8 120 0 t120 0'/%3E%3Cpath d='M0 52 q60-8 120 0 t120 0'/%3E%3C/g%3E%3C/svg%3E");
+  --header-bg: linear-gradient(180deg,#241c14,#171208); --header-text: #e3d5b8; --header-line: rgba(201,164,92,.4);
+  --page-bg: repeating-linear-gradient(0deg, transparent 0 11px, rgba(201,164,92,.04) 11px 12px), linear-gradient(180deg,#26221c,#1e1a15);
+  --page-text: #e0d8c8; --frame: rgba(201,164,92,.45); --frame-soft: rgba(201,164,92,.24);
+  --bookmark: linear-gradient(180deg,#8a6a34,#654d22); --title-color: #d8b878;
+}
+/* 深海夜讀：深藍桌面波紋、深色經頁 */
+[data-theme="midnight"] {
+  --desk-bg: radial-gradient(1100px 600px at 50% -10%, rgba(56,130,180,.25), transparent 60%), linear-gradient(160deg,#0d1b2e,#081120 75%);
+  --desk-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='70' viewBox='0 0 180 70'%3E%3Cg fill='none' stroke='%237db4dc' stroke-opacity='0.14' stroke-width='1.5'%3E%3Cpath d='M0 22 q22-16 45 0 t45 0 t45 0 t45 0'/%3E%3Cpath d='M0 48 q22-16 45 0 t45 0 t45 0 t45 0'/%3E%3C/g%3E%3C/svg%3E");
+  --header-bg: linear-gradient(180deg,#12263e,#0c1a2c); --header-text: #cfe2f2; --header-line: rgba(125,180,220,.4);
+  --page-bg: repeating-linear-gradient(0deg, transparent 0 11px, rgba(125,180,220,.05) 11px 12px), linear-gradient(180deg,#1b2a3f,#16233a);
+  --page-text: #d7e3f0; --frame: rgba(125,180,220,.45); --frame-soft: rgba(125,180,220,.22);
+  --bookmark: linear-gradient(180deg,#2c5f8a,#1d4468); --title-color: #a8cdf0;
+}
+/* 復古深褐：深褐桌面、琥珀紙頁、鏽紅界格 */
+[data-theme="sepia"] {
+  --desk-bg: radial-gradient(1100px 600px at 50% -10%, rgba(217,150,90,.20), transparent 60%), linear-gradient(160deg,#38251a,#221510 75%);
+  --desk-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='140' viewBox='0 0 220 140'%3E%3Cg fill='none' stroke='%23d9965a' stroke-opacity='0.11' stroke-width='1.4'%3E%3Cpath d='M20 100 q25-28 55-10 q30-22 52 2 q26-14 40 8'/%3E%3Ccircle cx='178' cy='34' r='12'/%3E%3C/g%3E%3C/svg%3E");
+  --header-bg: linear-gradient(180deg,#3a2417,#281810); --header-text: #eeddc4; --header-line: rgba(217,150,90,.45);
+  --page-bg: repeating-linear-gradient(0deg, transparent 0 11px, rgba(180,120,60,.07) 11px 12px), linear-gradient(180deg,#fdf3dd,#f7e7c4);
+  --page-text: #453322; --frame: rgba(170,80,40,.5); --frame-soft: rgba(170,80,40,.28);
+  --bookmark: linear-gradient(180deg,#a34a24,#7c3517); --title-color: #6b3418;
+}
+/* 山林翠綠：深綠桌面葉紋、淺綠經頁 */
+[data-theme="forest"] {
+  --desk-bg: radial-gradient(1100px 600px at 50% -10%, rgba(110,180,130,.20), transparent 60%), linear-gradient(160deg,#17301f,#0e2013 75%);
+  --desk-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='none' stroke='%238fc49a' stroke-opacity='0.14' stroke-width='1.4'%3E%3Cpath d='M40 110 q-6-44 34-66 q10 42-34 66z'/%3E%3Cpath d='M40 110 q18-34 34-66'/%3E%3Cpath d='M118 138 q-4-34 26-50 q8 32-26 50z'/%3E%3C/g%3E%3C/svg%3E");
+  --header-bg: linear-gradient(180deg,#1d3a24,#132818); --header-text: #dcead4; --header-line: rgba(143,196,154,.4);
+  --page-bg: repeating-linear-gradient(0deg, transparent 0 11px, rgba(63,93,76,.06) 11px 12px), linear-gradient(180deg,#f4f8ec,#e6efdb);
+  --page-text: #2c3a2c; --frame: rgba(63,93,76,.5); --frame-soft: rgba(63,93,76,.28);
+  --bookmark: linear-gradient(180deg,#3f6d4c,#2c4f36); --title-color: #24402e;
+}
+/* 碧海藍天：淺藍桌面波紋、白藍經頁 */
+[data-theme="ocean"] {
+  --desk-bg: radial-gradient(1100px 600px at 50% -10%, rgba(255,255,255,.5), transparent 60%), linear-gradient(160deg,#bcd9ea,#8fbcd6 75%);
+  --desk-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='70' viewBox='0 0 180 70'%3E%3Cg fill='none' stroke='%232c6d9e' stroke-opacity='0.16' stroke-width='1.5'%3E%3Cpath d='M0 22 q22-16 45 0 t45 0 t45 0 t45 0'/%3E%3Cpath d='M0 48 q22-16 45 0 t45 0 t45 0 t45 0'/%3E%3C/g%3E%3C/svg%3E");
+  --header-bg: linear-gradient(180deg,#1d4a6b,#143650); --header-text: #e2f0f8; --header-line: rgba(150,200,230,.5);
+  --page-bg: repeating-linear-gradient(0deg, transparent 0 11px, rgba(60,120,170,.05) 11px 12px), linear-gradient(180deg,#fdfefe,#eef6fb);
+  --page-text: #24384a; --frame: rgba(44,109,158,.45); --frame-soft: rgba(44,109,158,.24);
+  --bookmark: linear-gradient(180deg,#2c7ab0,#1d5a86); --title-color: #1d4a6b;
+}
+/* 暮光紫韻：深紫桌面雲紋、深紫經頁 */
+[data-theme="sunset"] {
+  --desk-bg: radial-gradient(1100px 600px at 50% -10%, rgba(190,120,200,.20), transparent 60%), linear-gradient(160deg,#2c1e3e,#1a1228 75%);
+  --desk-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='140' viewBox='0 0 220 140'%3E%3Cg fill='none' stroke='%23c99ad8' stroke-opacity='0.12' stroke-width='1.4'%3E%3Cpath d='M20 100 q25-28 55-10 q30-22 52 2 q26-14 40 8'/%3E%3Ccircle cx='178' cy='34' r='12'/%3E%3C/g%3E%3C/svg%3E");
+  --header-bg: linear-gradient(180deg,#33224a,#221636); --header-text: #e8dcf2; --header-line: rgba(201,154,216,.4);
+  --page-bg: repeating-linear-gradient(0deg, transparent 0 11px, rgba(201,154,216,.05) 11px 12px), linear-gradient(180deg,#2e2242,#251a36);
+  --page-text: #e4daf0; --frame: rgba(201,154,216,.45); --frame-soft: rgba(201,154,216,.24);
+  --bookmark: linear-gradient(180deg,#7a4a9e,#5a3478); --title-color: #d8b8ec;
+}

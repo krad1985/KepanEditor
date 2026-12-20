@@ -16,8 +16,8 @@ const MapMode = ({ nodes, themeConfig }) => {
   );
 
   return (
-    <div className={`w-full max-w-4xl p-8 rounded-lg shadow-sm border min-h-[80vh] ${themeConfig.panelBg} ${themeConfig.panelBorder}`}>
-      <h2 className={`text-2xl font-bold mb-8 text-center tracking-widest ${themeConfig.bold}`}>總體骨架鳥瞰圖</h2>
+    <div className="page-panel w-full max-w-4xl p-10 md:p-14 min-h-[80vh]">
+      <h2 className={`kepan-heading text-2xl font-bold mb-8 text-center tracking-widest ${themeConfig.bold}`}>總體骨架鳥瞰圖</h2>
       {render(nodes)}
     </div>
   );

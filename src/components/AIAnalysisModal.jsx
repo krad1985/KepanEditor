@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Sparkles, Quote, Tags, FileText, Loader2, AlertCircle } from 'lucide-react';
+import { X, Sparkles, Quote, Tags, FileText, Loader2, AlertCircle } from './icons';
 
 const AIAnalysisModal = ({ visible, onClose, result, isLoading, error, themeConfig, isDark }) => {
   if (!visible) return null;

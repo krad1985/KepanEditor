@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { X, Settings, Key, FileText, Type, ExternalLink, Trash2 } from 'lucide-react';
+import { X, Settings, Key, FileText, Type, ExternalLink, Trash2 } from './icons';
 import { AI_PROVIDERS, GEMINI_MODELS, OPENROUTER_MODELS, FONT_OPTIONS, FONT_SIZE_OPTIONS, STORAGE_KEYS } from '../constants/settings';
 import { AI_SCAFFOLD_PROMPT } from '../constants/prompts';
 
